@@ -11,10 +11,15 @@ import com.example.bondsflashcards.data.DIR_ISSUER_TO_SECTOR
 import com.example.bondsflashcards.data.DIR_SECTOR_TO_ISSUER
 import com.example.bondsflashcards.data.LearningStore
 import com.example.bondsflashcards.data.Mistake
+import com.example.bondsflashcards.data.OfzMode
 import com.example.bondsflashcards.data.buildDeck
 import com.example.bondsflashcards.data.buildIssuerSectorQuiz
 import com.example.bondsflashcards.data.buildMatchRound
+import com.example.bondsflashcards.data.buildOfzCodeQuiz
+import com.example.bondsflashcards.data.buildOfzQuiz
+import com.example.bondsflashcards.data.buildOfzTickerQuiz
 import com.example.bondsflashcards.data.buildSectorIssuerQuiz
+import com.example.bondsflashcards.data.buildTheoryQuiz
 import com.example.bondsflashcards.data.loadSectors
 
 private const val QUIZ_SIZE = 10
@@ -28,6 +33,16 @@ sealed interface Screen {
     data object QuizSector : Screen
     data object Match : Screen
     data object Flashcards : Screen
+    data object TheoryMenu : Screen
+    data class TheorySession(val topic: String?, val count: Int, val label: String) : Screen
+    data object OfzMenu : Screen
+    data object OfzReference : Screen
+    data class OfzSession(
+        val mode: OfzMode,
+        val category: String?,
+        val count: Int,
+        val label: String,
+    ) : Screen
     data class Result(
         val title: String,
         val score: Int,
@@ -48,17 +63,23 @@ fun BondsFlashCardsApp() {
     val totalCount = sectors.sumOf { it.issuers.size }
     val learnedCount = sectors.sumOf { sector -> sector.issuers.count { store.isLearned(it) } }
     val learnedNames = remember(flags) { store.learnedNames() }
+    val theoryBest by store.theoryBest.collectAsState()
+    val ofzBest by store.ofzBest.collectAsState()
 
     when (val s = screen) {
         Screen.Home -> HomeScreen(
             sectorCount = sectors.size,
             totalCount = totalCount,
             learnedCount = learnedCount,
+            theoryBest = theoryBest,
+            ofzBest = ofzBest,
             onBrowse = { screen = Screen.Browse },
             onCards = { screen = Screen.Flashcards },
             onQuizIssuer = { screen = Screen.QuizIssuer },
             onQuizSector = { screen = Screen.QuizSector },
-            onMatch = { screen = Screen.Match }
+            onMatch = { screen = Screen.Match },
+            onTheory = { screen = Screen.TheoryMenu },
+            onOfz = { screen = Screen.OfzMenu }
         )
 
         Screen.Browse -> BrowseScreen(
@@ -117,6 +138,71 @@ fun BondsFlashCardsApp() {
                 items = items,
                 onBack = { screen = Screen.Home },
                 onExit = { screen = Screen.Home }
+            )
+        }
+
+        Screen.TheoryMenu -> TheoryMenuScreen(
+            best = theoryBest,
+            onBack = { screen = Screen.Home },
+            onStart = { topic, count, label ->
+                screen = Screen.TheorySession(topic, count, label)
+            }
+        )
+
+        is Screen.TheorySession -> {
+            val questions = remember { buildTheoryQuiz(s.count, s.topic) }
+            QuizScreen(
+                title = s.label,
+                promptPrefix = "Выберите один вариант ответа",
+                questions = questions,
+                onBack = { screen = Screen.TheoryMenu },
+                isLearned = { false },
+                onCorrect = {},
+                onFinish = { score, total, mistakes ->
+                    store.recordTheoryResult(score, total)
+                    screen = Screen.Result(s.label, score, total, mistakes) {
+                        screen = Screen.TheorySession(s.topic, s.count, s.label)
+                    }
+                }
+            )
+        }
+
+        Screen.OfzMenu -> OfzMenuScreen(
+            best = ofzBest,
+            onBack = { screen = Screen.Home },
+            onReference = { screen = Screen.OfzReference },
+            onStart = { mode, category, count, label ->
+                screen = Screen.OfzSession(mode, category, count, label)
+            }
+        )
+
+        Screen.OfzReference -> OfzReferenceScreen(onBack = { screen = Screen.OfzMenu })
+
+        is Screen.OfzSession -> {
+            val questions = remember {
+                when (s.mode) {
+                    OfzMode.CODES -> buildOfzCodeQuiz()
+                    OfzMode.TICKERS -> buildOfzTickerQuiz()
+                    OfzMode.BANK -> buildOfzQuiz(s.count, s.category)
+                }
+            }
+            QuizScreen(
+                title = s.label,
+                promptPrefix = when (s.mode) {
+                    OfzMode.CODES -> "Что означает этот код?"
+                    OfzMode.TICKERS -> "К какому виду относится выпуск?"
+                    OfzMode.BANK -> "Выберите один вариант ответа"
+                },
+                questions = questions,
+                onBack = { screen = Screen.OfzMenu },
+                isLearned = { false },
+                onCorrect = {},
+                onFinish = { score, total, mistakes ->
+                    store.recordOfzResult(score, total)
+                    screen = Screen.Result(s.label, score, total, mistakes) {
+                        screen = Screen.OfzSession(s.mode, s.category, s.count, s.label)
+                    }
+                }
             )
         }
 

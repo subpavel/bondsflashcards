@@ -14,6 +14,14 @@ class LearningStore(context: Context) {
     private val _flags = MutableStateFlow(load())
     val flags: StateFlow<Map<String, Int>> = _flags
 
+    private val _theoryBest = MutableStateFlow(prefs.getInt(KEY_THEORY_BEST, NO_RESULT))
+    /** Лучший результат проверки теории в процентах или [NO_RESULT], если тест ещё не проходили. */
+    val theoryBest: StateFlow<Int> = _theoryBest
+
+    private val _ofzBest = MutableStateFlow(prefs.getInt(KEY_OFZ_BEST, NO_RESULT))
+    /** Лучший результат тренировки по ОФЗ в процентах или [NO_RESULT], если её ещё не проходили. */
+    val ofzBest: StateFlow<Int> = _ofzBest
+
     private fun load(): Map<String, Int> {
         val result = mutableMapOf<String, Int>()
         prefs.getStringSet(KEY_ENTRIES, emptySet())?.forEach { entry ->
@@ -43,7 +51,29 @@ class LearningStore(context: Context) {
         }
     }
 
+    /** Возвращает лучший результат в процентах: он же сохраняется в настройках. */
+    fun recordTheoryResult(score: Int, total: Int): Int =
+        recordBest(KEY_THEORY_BEST, _theoryBest, score, total)
+
+    /** То же самое для тренировки по ОФЗ. */
+    fun recordOfzResult(score: Int, total: Int): Int =
+        recordBest(KEY_OFZ_BEST, _ofzBest, score, total)
+
+    private fun recordBest(key: String, flow: MutableStateFlow<Int>, score: Int, total: Int): Int {
+        val percent = if (total <= 0) 0 else score * 100 / total
+        if (percent > flow.value) {
+            flow.value = percent
+            prefs.edit().putInt(key, percent).apply()
+        }
+        return percent
+    }
+
     private companion object {
         const val KEY_ENTRIES = "entries"
+        const val KEY_THEORY_BEST = "theory_best_percent"
+        const val KEY_OFZ_BEST = "ofz_best_percent"
     }
 }
+
+/** Значение лучшего результата, когда тест ещё не проходили. */
+const val NO_RESULT = -1

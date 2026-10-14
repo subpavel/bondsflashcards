@@ -2,9 +2,21 @@ package com.example.bondsflashcards.data
 
 import kotlin.random.Random
 
-data class Question(val prompt: String, val options: List<String>, val correctIndex: Int, val issuer: String)
+data class Question(
+    val prompt: String,
+    val options: List<String>,
+    val correctIndex: Int,
+    val issuer: String,
+    val topic: String? = null,
+    val explanation: String? = null,
+)
 
-data class Mistake(val prompt: String, val correct: String, val user: String)
+data class Mistake(
+    val prompt: String,
+    val correct: String,
+    val user: String,
+    val explanation: String? = null,
+)
 
 data class MatchItem(val issuer: String, val sectorName: String)
 
