@@ -9,10 +9,11 @@ import kotlin.random.Random
 class OfzDataTest {
 
     @Test
-    fun bank_hasFortyQuestionsWithUniqueIdsAndPrompts() {
-        assertEquals(40, ofzQuestions.size)
-        assertEquals(40, ofzQuestions.map { it.id }.distinct().size)
-        assertEquals(40, ofzQuestions.map { it.prompt }.distinct().size)
+    fun bank_hasFiftyQuestionsWithUniqueIdsAndPrompts() {
+        assertEquals(50, ofzQuestions.size)
+        assertEquals(50, ofzQuestions.map { it.id }.distinct().size)
+        assertEquals(50, ofzQuestions.map { it.prompt }.distinct().size)
+        assertTrue(ofzQuestionsForCategory(OfzCategory.ISSUES).size >= 10)
     }
 
     @Test
@@ -66,7 +67,7 @@ class OfzDataTest {
 
     @Test
     fun buildOfzQuiz_neverReturnsMoreThanPoolSize() {
-        assertEquals(40, buildOfzQuiz(count = 500, category = null, random = Random(3)).size)
+        assertEquals(50, buildOfzQuiz(count = 500, category = null, random = Random(3)).size)
         assertEquals(4, buildOfzQuiz(count = 500, category = OfzCategory.TAX, random = Random(3)).size)
         assertEquals(0, buildOfzQuiz(count = 0, category = null, random = Random(3)).size)
     }
@@ -106,16 +107,53 @@ class OfzDataTest {
     }
 
     @Test
-    fun buildOfzTickerQuiz_mapsRealTickersToKnownKinds() {
-        val codes = ofzKinds.map { it.code }
+    fun buildOfzTickerQuiz_mapsEveryTradedIssueToItsKind() {
         val quiz = buildOfzTickerQuiz(Random(4))
-        assertEquals(ofzTickerSamples.size, quiz.size)
-        assertTrue(ofzTickerSamples.all { it.code in codes })
+        assertEquals(ofzIssues.size, quiz.size)
         quiz.forEach { question ->
-            val sample = ofzTickerSamples.first { question.prompt.startsWith(it.ticker) }
-            assertEquals(sample.code, question.options[question.correctIndex])
+            val issue = ofzIssues.first { question.prompt.startsWith(it.ticker) }
+            assertEquals(issue.code, question.options[question.correctIndex])
             assertEquals(4, question.options.distinct().size)
         }
+    }
+
+    @Test
+    fun issues_haveUniqueTickersAndTradedCodes() {
+        assertEquals(ofzIssues.size, ofzIssues.map { it.ticker }.distinct().size)
+        assertEquals(ofzIssues.size, ofzIssues.map { it.name }.distinct().size)
+        assertTrue(ofzIssues.size > 50)
+        ofzIssues.forEach { issue ->
+            assertTrue(issue.name, issue.code in ofzTradedCodes)
+            assertTrue(issue.name, issue.year in 2026..2050)
+            assertTrue(issue.name, issue.coupon.isNotBlank())
+            assertTrue(issue.name, issue.short.contains(issue.year.toString()))
+        }
+    }
+
+    @Test
+    fun issueGroups_coverEveryTradedCodeAndAllIssues() {
+        val groups = ofzIssueGroups()
+        assertEquals(ofzTradedCodes, groups.map { it.name })
+        assertEquals(ofzIssues.size, groups.sumOf { it.issuers.size })
+        assertEquals(ofzIssues.size, groups.flatMap { it.issuers }.distinct().size)
+        groups.forEach { group ->
+            assertTrue(group.name, group.issuers.isNotEmpty())
+            assertEquals(ofzIssuesForCode(group.name).size, group.issuers.size)
+        }
+    }
+
+    @Test
+    fun buildOfzIssueCards_usesRealIssuesAndValidTypes() {
+        val cards = buildOfzIssueCards(count = 12, random = Random(17))
+        assertEquals(12, cards.size)
+        cards.forEach { card ->
+            val issue = ofzIssues.first { it.short == card.prompt }
+            assertEquals(issue.code, card.options[card.correctIndex])
+            assertEquals(4, card.options.distinct().size)
+            assertEquals("Выпуск → вид ОФЗ", card.topic)
+        }
+        assertEquals(ofzIssues.size, buildOfzIssueCards(count = 500, random = Random(17)).size)
+        assertEquals(0, buildOfzIssueCards(count = 0, random = Random(17)).size)
     }
 
     @Test

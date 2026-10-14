@@ -22,6 +22,14 @@ class LearningStore(context: Context) {
     /** Лучший результат тренировки по ОФЗ в процентах или [NO_RESULT], если её ещё не проходили. */
     val ofzBest: StateFlow<Int> = _ofzBest
 
+    private val _vdoBest = MutableStateFlow(prefs.getInt(KEY_VDO_BEST, NO_RESULT))
+    /** Лучший результат тренировки по ВДО в процентах или [NO_RESULT], если её ещё не проходили. */
+    val vdoBest: StateFlow<Int> = _vdoBest
+
+    private val _reportBest = MutableStateFlow(prefs.getInt(KEY_REPORT_BEST, NO_RESULT))
+    /** Лучший результат тренировки по МСФО и РСБУ в процентах или [NO_RESULT]. */
+    val reportBest: StateFlow<Int> = _reportBest
+
     private fun load(): Map<String, Int> {
         val result = mutableMapOf<String, Int>()
         prefs.getStringSet(KEY_ENTRIES, emptySet())?.forEach { entry ->
@@ -59,6 +67,14 @@ class LearningStore(context: Context) {
     fun recordOfzResult(score: Int, total: Int): Int =
         recordBest(KEY_OFZ_BEST, _ofzBest, score, total)
 
+    /** То же самое для тренировки по ВДО. */
+    fun recordVdoResult(score: Int, total: Int): Int =
+        recordBest(KEY_VDO_BEST, _vdoBest, score, total)
+
+    /** То же самое для тренировки по отчётности (МСФО и РСБУ). */
+    fun recordReportResult(score: Int, total: Int): Int =
+        recordBest(KEY_REPORT_BEST, _reportBest, score, total)
+
     private fun recordBest(key: String, flow: MutableStateFlow<Int>, score: Int, total: Int): Int {
         val percent = if (total <= 0) 0 else score * 100 / total
         if (percent > flow.value) {
@@ -72,6 +88,8 @@ class LearningStore(context: Context) {
         const val KEY_ENTRIES = "entries"
         const val KEY_THEORY_BEST = "theory_best_percent"
         const val KEY_OFZ_BEST = "ofz_best_percent"
+        const val KEY_VDO_BEST = "vdo_best_percent"
+        const val KEY_REPORT_BEST = "report_best_percent"
     }
 }
 

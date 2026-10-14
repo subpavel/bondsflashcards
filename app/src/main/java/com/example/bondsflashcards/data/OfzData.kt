@@ -36,6 +36,7 @@ object OfzCategory {
     const val MARKET = "Рынок и инфраструктура"
     const val TAX = "Налоги и доход"
     const val HISTORY = "История и факты"
+    const val ISSUES = "Выпуски ОФЗ"
 }
 
 val ofzCategories: List<String> = listOf(
@@ -45,6 +46,7 @@ val ofzCategories: List<String> = listOf(
     OfzCategory.MARKET,
     OfzCategory.TAX,
     OfzCategory.HISTORY,
+    OfzCategory.ISSUES,
 )
 
 /** Данные Мосбиржи на октябрь 2026 года: виды ОФЗ, которые обращаются сейчас, и исторические. */
@@ -183,22 +185,103 @@ val ofzTenors: List<OfzTenor> = listOf(
     ),
 )
 
-/** Примеры реальных тикеров для тренировки «тикер → вид ОФЗ». */
-data class OfzTickerSample(val ticker: String, val name: String, val code: String, val note: String)
+/**
+ * Выпуски ОФЗ в обращении — данные Мосбиржи на октябрь 2026 года.
+ * Купоны по ОФЗ-ПД фиксированы на весь срок, у ОФЗ-ПК и ОФЗ-ИН меняются.
+ */
+data class OfzIssue(
+    val ticker: String,
+    val name: String,
+    val year: Int,
+    val code: String,
+    val coupon: String,
+) {
+    /** Короткое имя для списков и флеш-карточек: «ОФЗ 26248 (2040)». */
+    val short: String get() = name + " (" + year + ")"
+}
 
-val ofzTickerSamples: List<OfzTickerSample> = listOf(
-    OfzTickerSample("SU26248RMFS3", "ОФЗ 26248", "ОФЗ-ПД", "фикс с погашением в 2040 году"),
-    OfzTickerSample("SU26231RMFS9", "ОФЗ 26231", "ОФЗ-ПД", "самый длинный фикс, погашение в 2044 году"),
-    OfzTickerSample("SU26207RMFS9", "ОФЗ 26207", "ОФЗ-ПД", "короткий фикс с погашением в 2027 году"),
-    OfzTickerSample("SU29016RMFS1", "ОФЗ 29016", "ОФЗ-ПК", "флоатер, ближайшее погашение — декабрь 2026"),
-    OfzTickerSample("SU29031RMFS0", "ОФЗ 29031", "ОФЗ-ПК", "самый длинный флоатер, погашение в 2042 году"),
-    OfzTickerSample("SU29025RMFS2", "ОФЗ 29025", "ОФЗ-ПК", "флоатер с квартальным пересмотром купона"),
-    OfzTickerSample("SU52002RMFS1", "ОФЗ 52002", "ОФЗ-ИН", "линкер с погашением в 2028 году"),
-    OfzTickerSample("SU52005RMFS4", "ОФЗ 52005", "ОФЗ-ИН", "линкер с погашением в 2033 году"),
-    OfzTickerSample("SU46020RMFS2", "ОФЗ 46020", "ОФЗ-АД", "амортизация долга до 2036 года"),
-    OfzTickerSample("SU46012RMFS9", "ОФЗ 46012", "ОФЗ-АД", "амортизируемый выпуск до 2029 года"),
-    OfzTickerSample("53003RMFS", "ОФЗ-н 53003", "ОФЗ-н", "выпуск для населения, без вторичного рынка"),
+val ofzIssues: List<OfzIssue> = listOf(
+    // ОФЗ-ПД, фиксированный купон, выплаты 2 раза в год
+    OfzIssue("SU26207RMFS9", "ОФЗ 26207", 2027, "ОФЗ-ПД", "8,15%"),
+    OfzIssue("SU26212RMFS9", "ОФЗ 26212", 2028, "ОФЗ-ПД", "7,05%"),
+    OfzIssue("SU26218RMFS6", "ОФЗ 26218", 2031, "ОФЗ-ПД", "8,50%"),
+    OfzIssue("SU26221RMFS0", "ОФЗ 26221", 2033, "ОФЗ-ПД", "7,70%"),
+    OfzIssue("SU26224RMFS4", "ОФЗ 26224", 2029, "ОФЗ-ПД", "6,90%"),
+    OfzIssue("SU26225RMFS1", "ОФЗ 26225", 2034, "ОФЗ-ПД", "7,25%"),
+    OfzIssue("SU26228RMFS5", "ОФЗ 26228", 2030, "ОФЗ-ПД", "7,65%"),
+    OfzIssue("SU26230RMFS1", "ОФЗ 26230", 2039, "ОФЗ-ПД", "7,70%"),
+    OfzIssue("SU26231RMFS9", "ОФЗ 26231", 2044, "ОФЗ-ПД", "0,25%"),
+    OfzIssue("SU26232RMFS7", "ОФЗ 26232", 2027, "ОФЗ-ПД", "6,00%"),
+    OfzIssue("SU26233RMFS5", "ОФЗ 26233", 2035, "ОФЗ-ПД", "6,10%"),
+    OfzIssue("SU26235RMFS0", "ОФЗ 26235", 2031, "ОФЗ-ПД", "5,90%"),
+    OfzIssue("SU26236RMFS8", "ОФЗ 26236", 2028, "ОФЗ-ПД", "5,70%"),
+    OfzIssue("SU26237RMFS6", "ОФЗ 26237", 2029, "ОФЗ-ПД", "6,70%"),
+    OfzIssue("SU26238RMFS4", "ОФЗ 26238", 2041, "ОФЗ-ПД", "7,10%"),
+    OfzIssue("SU26239RMFS2", "ОФЗ 26239", 2031, "ОФЗ-ПД", "6,90%"),
+    OfzIssue("SU26240RMFS0", "ОФЗ 26240", 2036, "ОФЗ-ПД", "7,00%"),
+    OfzIssue("SU26241RMFS8", "ОФЗ 26241", 2032, "ОФЗ-ПД", "9,50%"),
+    OfzIssue("SU26242RMFS6", "ОФЗ 26242", 2029, "ОФЗ-ПД", "9,00%"),
+    OfzIssue("SU26243RMFS4", "ОФЗ 26243", 2038, "ОФЗ-ПД", "9,80%"),
+    OfzIssue("SU26244RMFS2", "ОФЗ 26244", 2034, "ОФЗ-ПД", "11,25%"),
+    OfzIssue("SU26245RMFS9", "ОФЗ 26245", 2035, "ОФЗ-ПД", "12,00%"),
+    OfzIssue("SU26246RMFS7", "ОФЗ 26246", 2036, "ОФЗ-ПД", "12,00%"),
+    OfzIssue("SU26247RMFS5", "ОФЗ 26247", 2039, "ОФЗ-ПД", "12,25%"),
+    OfzIssue("SU26248RMFS3", "ОФЗ 26248", 2040, "ОФЗ-ПД", "12,25%"),
+    OfzIssue("SU26249RMFS1", "ОФЗ 26249", 2032, "ОФЗ-ПД", "11,00%"),
+    OfzIssue("SU26250RMFS9", "ОФЗ 26250", 2037, "ОФЗ-ПД", "12,00%"),
+    OfzIssue("SU26251RMFS7", "ОФЗ 26251", 2030, "ОФЗ-ПД", "9,50%"),
+    OfzIssue("SU26252RMFS5", "ОФЗ 26252", 2033, "ОФЗ-ПД", "12,50%"),
+    OfzIssue("SU26253RMFS3", "ОФЗ 26253", 2038, "ОФЗ-ПД", "13,00%"),
+    OfzIssue("SU26254RMFS1", "ОФЗ 26254", 2040, "ОФЗ-ПД", "13,00%"),
+    // ОФЗ-ПК, купон RUONIA плюс спред
+    OfzIssue("SU29007RMFS0", "ОФЗ 29007", 2027, "ОФЗ-ПК", "RUONIA + спред, 2 раза в год"),
+    OfzIssue("SU29008RMFS8", "ОФЗ 29008", 2029, "ОФЗ-ПК", "RUONIA + спред, 2 раза в год"),
+    OfzIssue("SU29009RMFS6", "ОФЗ 29009", 2032, "ОФЗ-ПК", "RUONIA + спред, 2 раза в год"),
+    OfzIssue("SU29010RMFS4", "ОФЗ 29010", 2034, "ОФЗ-ПК", "RUONIA + спред, 2 раза в год"),
+    OfzIssue("SU29013RMFS8", "ОФЗ 29013", 2030, "ОФЗ-ПК", "RUONIA + спред, ежеквартально"),
+    OfzIssue("SU29015RMFS3", "ОФЗ 29015", 2028, "ОФЗ-ПК", "RUONIA + спред, ежеквартально"),
+    OfzIssue("SU29016RMFS1", "ОФЗ 29016", 2026, "ОФЗ-ПК", "RUONIA + спред, ежеквартально"),
+    OfzIssue("SU29017RMFS9", "ОФЗ 29017", 2032, "ОФЗ-ПК", "RUONIA + спред, ежеквартально"),
+    OfzIssue("SU29018RMFS7", "ОФЗ 29018", 2031, "ОФЗ-ПК", "RUONIA + спред, ежеквартально"),
+    OfzIssue("SU29019RMFS5", "ОФЗ 29019", 2029, "ОФЗ-ПК", "RUONIA + спред, ежеквартально"),
+    OfzIssue("SU29020RMFS3", "ОФЗ 29020", 2027, "ОФЗ-ПК", "RUONIA + спред, ежеквартально"),
+    OfzIssue("SU29021RMFS1", "ОФЗ 29021", 2030, "ОФЗ-ПК", "RUONIA + спред, ежеквартально"),
+    OfzIssue("SU29022RMFS9", "ОФЗ 29022", 2033, "ОФЗ-ПК", "RUONIA + спред, ежеквартально"),
+    OfzIssue("SU29023RMFS7", "ОФЗ 29023", 2034, "ОФЗ-ПК", "RUONIA + спред, ежеквартально"),
+    OfzIssue("SU29024RMFS5", "ОФЗ 29024", 2035, "ОФЗ-ПК", "RUONIA + спред, ежеквартально"),
+    OfzIssue("SU29025RMFS2", "ОФЗ 29025", 2037, "ОФЗ-ПК", "RUONIA + спред, ежеквартально"),
+    OfzIssue("SU29026RMFS0", "ОФЗ 29026", 2038, "ОФЗ-ПК", "RUONIA + спред, ежеквартально"),
+    OfzIssue("SU29027RMFS8", "ОФЗ 29027", 2036, "ОФЗ-ПК", "RUONIA + спред, ежеквартально"),
+    OfzIssue("SU29028RMFS6", "ОФЗ 29028", 2039, "ОФЗ-ПК", "RUONIA + спред, ежеквартально"),
+    OfzIssue("SU29029RMFS4", "ОФЗ 29029", 2041, "ОФЗ-ПК", "RUONIA + спред, ежеквартально"),
+    OfzIssue("SU29031RMFS0", "ОФЗ 29031", 2042, "ОФЗ-ПК", "RUONIA + спред, ежеквартально"),
+    // ОФЗ-ИН, линкеры: купон 2,5% от индексируемого номинала
+    OfzIssue("SU52002RMFS1", "ОФЗ 52002", 2028, "ОФЗ-ИН", "2,50% от индексируемого номинала"),
+    OfzIssue("SU52003RMFS9", "ОФЗ 52003", 2030, "ОФЗ-ИН", "2,50% от индексируемого номинала"),
+    OfzIssue("SU52004RMFS7", "ОФЗ 52004", 2032, "ОФЗ-ИН", "2,50% от индексируемого номинала"),
+    OfzIssue("SU52005RMFS4", "ОФЗ 52005", 2033, "ОФЗ-ИН", "2,50% от индексируемого номинала"),
+    // ОФЗ-АД, амортизация долга
+    OfzIssue("SU46012RMFS9", "ОФЗ 46012", 2029, "ОФЗ-АД", "амортизация, фиксированный купон"),
+    OfzIssue("SU46020RMFS2", "ОФЗ 46020", 2036, "ОФЗ-АД", "6,90% с амортизацией номинала"),
+    // Валютные ОФЗ с номиналом в юанях
+    OfzIssue("RU000A10DQB6", "ОФЗ 29 CNY", 2029, "ОФЗ в юанях", "6,00% в юанях"),
+    OfzIssue("RU000A10DQA8", "ОФЗ 33 CNY", 2033, "ОФЗ в юанях", "7,00% в юанях"),
+    OfzIssue("RU000A10FAK6", "ОФЗ 36 CNY", 2036, "ОФЗ в юанях", "7,65% в юанях"),
 )
+
+/** Коды видов ОФЗ, выпуски которых обращаются сейчас. */
+val ofzTradedCodes: List<String> = listOf("ОФЗ-ПД", "ОФЗ-ПК", "ОФЗ-ИН", "ОФЗ-АД", "ОФЗ в юанях")
+
+/**
+ * Все выпуски ОФЗ, сгруппированные по видам. Эти группы добавляются к секторам эмитентов,
+ * поэтому выпуски ОФЗ попадают и в «Обучение», и в тесты, и во флеш-карточки.
+ */
+fun ofzIssueGroups(): List<Sector> =
+    ofzTradedCodes.map { code ->
+        Sector(code, ofzIssues.filter { it.code == code }.map { it.short })
+    }
+
+fun ofzIssuesForCode(code: String): List<OfzIssue> = ofzIssues.filter { it.code == code }
 
 data class OfzQuestion(
     val id: Int,
@@ -209,7 +292,7 @@ data class OfzQuestion(
     val explanation: String,
 )
 
-/** 40 вопросов по ОФЗ: виды, механика, срочность, рынок, налоги, история. */
+/** 50 вопросов по ОФЗ: виды, механика, срочность, рынок, налоги, история и конкретные выпуски. */
 val ofzQuestions: List<OfzQuestion> = listOf(
     // ── Виды и коды ───────────────────────────────────────────────────────────
     OfzQuestion(
@@ -667,6 +750,98 @@ val ofzQuestions: List<OfzQuestion> = listOf(
         correctIndex = 0,
         explanation = "ОФЗ-н выпускались в 2017–2022 годах как инструмент для населения: без вторичного рынка, купить можно было только у банка-агента.",
     ),
+
+    // ── Выпуски ОФЗ: реальные бумаги в обращении (данные на октябрь 2026) ─────
+    OfzQuestion(
+        id = 41,
+        category = OfzCategory.ISSUES,
+        prompt = "Какой выпуск ОФЗ самый длинный по сроку погашения?",
+        options = listOf("ОФЗ 26231 (2044)", "ОФЗ 26254 (2040)", "ОФЗ 26238 (2041)", "ОФЗ 29031 (2042)"),
+        correctIndex = 0,
+        explanation = "ОФЗ 26231 погашается в 2044 году — это самый длинный выпуск на рынке, его купон всего 0,25% годовых.",
+    ),
+    OfzQuestion(
+        id = 42,
+        category = OfzCategory.ISSUES,
+        prompt = "Какой выпуск ОФЗ-ПК самый длинный?",
+        options = listOf("ОФЗ 29031 (2042)", "ОФЗ 29016 (2026)", "ОФЗ 29025 (2037)", "ОФЗ 29029 (2041)"),
+        correctIndex = 0,
+        explanation = "Даже самый длинный флоатер безопасен по дюрации: ставка купона пересматривается каждые три месяца.",
+    ),
+    OfzQuestion(
+        id = 43,
+        category = OfzCategory.ISSUES,
+        prompt = "Какой выпуск ОФЗ погашается раньше всех?",
+        options = listOf("ОФЗ 29016 (декабрь 2026)", "ОФЗ 26207 (2027)", "ОФЗ 29020 (2027)", "ОФЗ 26232 (2027)"),
+        correctIndex = 0,
+        explanation = "Самый короткий выпуск в обращении — флоатер 29016 с погашением в декабре 2026 года.",
+    ),
+    OfzQuestion(
+        id = 44,
+        category = OfzCategory.ISSUES,
+        prompt = "Сколько выпусков ОФЗ-ИН обращается на рынке?",
+        options = listOf("Четыре", "Один", "Двенадцать", "Больше тридцати"),
+        correctIndex = 0,
+        explanation = "Линкеров всего четыре: 52002 (2028), 52003 (2030), 52004 (2032) и 52005 (2033).",
+    ),
+    OfzQuestion(
+        id = 45,
+        category = OfzCategory.ISSUES,
+        prompt = "Какой купон установлен по всем выпускам ОФЗ-ИН?",
+        options = listOf(
+            "2,5% годовых от индексируемого номинала",
+            "0,25% годовых",
+            "7,1% годовых",
+            "12,25% годовых",
+        ),
+        correctIndex = 0,
+        explanation = "Ставка постоянная, но начисляется на проиндексированный номинал — поэтому рублёвая выплата растёт вместе с инфляцией.",
+    ),
+    OfzQuestion(
+        id = 46,
+        category = OfzCategory.ISSUES,
+        prompt = "Какие выпуски ОФЗ предполагают амортизацию номинала?",
+        options = listOf("46020 и 46012", "26231 и 26248", "52002 и 52005", "29016 и 29025"),
+        correctIndex = 0,
+        explanation = "Амортизируются выпуски 46020 (до 2036 года) и 46012 (до 2029 года): номинал гасится частями.",
+    ),
+    OfzQuestion(
+        id = 47,
+        category = OfzCategory.ISSUES,
+        prompt = "Какие ОФЗ номинированы в юанях?",
+        options = listOf("ОФЗ 29 CNY, 33 CNY и 36 CNY", "ОФЗ 26248 и 26254", "ОФЗ 52002 и 52003", "ОФЗ 46020 и 46012"),
+        correctIndex = 0,
+        explanation = "Юаневые выпуски появились недавно: 29 CNY (2029), 33 CNY (2033) и 36 CNY (2036) с фиксированным купоном в юанях.",
+    ),
+    OfzQuestion(
+        id = 48,
+        category = OfzCategory.ISSUES,
+        prompt = "Какой купон у выпуска ОФЗ 26248 с погашением в 2040 году?",
+        options = listOf("12,25% годовых", "2,5% годовых", "7,1% годовых", "13,0% годовых"),
+        correctIndex = 0,
+        explanation = "Купон ОФЗ-ПД фиксируется при размещении и не меняется до погашения — 12,25% останется таким до 2040 года.",
+    ),
+    OfzQuestion(
+        id = 49,
+        category = OfzCategory.ISSUES,
+        prompt = "Как часто платится купон по действующим выпускам ОФЗ-ПД?",
+        options = listOf("Два раза в год", "Раз в год", "Четыре раза в год", "Раз в месяц"),
+        correctIndex = 0,
+        explanation = "По данным биржи купонный период ОФЗ-ПД — 182 дня, то есть две выплаты в год.",
+    ),
+    OfzQuestion(
+        id = 50,
+        category = OfzCategory.ISSUES,
+        prompt = "У каких выпусков ОФЗ купонный период составляет 91 день?",
+        options = listOf(
+            "У новых выпусков ОФЗ-ПК",
+            "У всех ОФЗ-ПД",
+            "У ОФЗ-ИН",
+            "У амортизируемых ОФЗ-АД",
+        ),
+        correctIndex = 0,
+        explanation = "Ранние флоатеры платят купон раз в полгода, а большинство новых ОФЗ-ПК — раз в квартал (91 день).",
+    ),
 )
 
 fun ofzQuestionsForCategory(category: String): List<OfzQuestion> =
@@ -707,19 +882,38 @@ fun buildOfzCodeQuiz(random: Random = exerciseRandom): List<Question> =
         )
     }
 
-/** Тренировка «тикер → вид ОФЗ» на реальных выпусках. */
+/** Тренировка «тикер → вид ОФЗ» на всех выпусках в обращении. */
 fun buildOfzTickerQuiz(random: Random = exerciseRandom): List<Question> {
-    val codes = ofzKinds.map { it.code }
-    return ofzTickerSamples.map { sample ->
-        val wrong = codes.filter { it != sample.code }.shuffled(random).take(3)
-        val options = (listOf(sample.code) + wrong).shuffled(random)
+    val codes = ofzTradedCodes
+    return ofzIssues.map { issue ->
+        val wrong = codes.filter { it != issue.code }.shuffled(random).take(3)
+        val options = (listOf(issue.code) + wrong).shuffled(random)
         Question(
-            prompt = sample.ticker + " · " + sample.name,
+            prompt = issue.ticker + " · " + issue.name,
             options = options,
-            correctIndex = options.indexOf(sample.code),
+            correctIndex = options.indexOf(issue.code),
             issuer = "",
             topic = "Тикер → вид ОФЗ",
-            explanation = sample.name + " — это " + sample.code + ": " + sample.note + ".",
+            explanation = issue.name + " — это " + issue.code + ": погашение в " + issue.year +
+                " году, купон " + issue.coupon + ".",
+        )
+    }
+}
+
+/** Флеш-карточки по ОФЗ: выпуск → вид. Достаточно одного нажатия на вариант ответа. */
+fun buildOfzIssueCards(count: Int = 12, random: Random = exerciseRandom): List<Question> {
+    val codes = ofzTradedCodes
+    return ofzIssues.shuffled(random).take(count.coerceAtLeast(0)).map { issue ->
+        val wrong = codes.filter { it != issue.code }.shuffled(random).take(3)
+        val options = (listOf(issue.code) + wrong).shuffled(random)
+        Question(
+            prompt = issue.short,
+            options = options,
+            correctIndex = options.indexOf(issue.code),
+            issuer = "",
+            topic = "Выпуск → вид ОФЗ",
+            explanation = issue.name + " — это " + issue.code + ", погашение в " + issue.year +
+                " году, купон " + issue.coupon + ".",
         )
     }
 }

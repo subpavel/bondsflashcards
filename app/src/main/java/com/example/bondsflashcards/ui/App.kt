@@ -12,15 +12,27 @@ import com.example.bondsflashcards.data.DIR_SECTOR_TO_ISSUER
 import com.example.bondsflashcards.data.LearningStore
 import com.example.bondsflashcards.data.Mistake
 import com.example.bondsflashcards.data.OfzMode
+import com.example.bondsflashcards.data.ReportMode
+import com.example.bondsflashcards.data.VdoMode
 import com.example.bondsflashcards.data.buildDeck
 import com.example.bondsflashcards.data.buildIssuerSectorQuiz
 import com.example.bondsflashcards.data.buildMatchRound
 import com.example.bondsflashcards.data.buildOfzCodeQuiz
+import com.example.bondsflashcards.data.buildOfzIssueCards
 import com.example.bondsflashcards.data.buildOfzQuiz
 import com.example.bondsflashcards.data.buildOfzTickerQuiz
+import com.example.bondsflashcards.data.buildReportQuiz
+import com.example.bondsflashcards.data.buildReportRatioDrill
+import com.example.bondsflashcards.data.buildReportStandardDrill
+import com.example.bondsflashcards.data.buildReportTermDrill
 import com.example.bondsflashcards.data.buildSectorIssuerQuiz
 import com.example.bondsflashcards.data.buildTheoryQuiz
+import com.example.bondsflashcards.data.buildVdoMechanismDrill
+import com.example.bondsflashcards.data.buildVdoQuiz
+import com.example.bondsflashcards.data.buildVdoRatingDrill
 import com.example.bondsflashcards.data.loadSectors
+import com.example.bondsflashcards.data.ofzIssueGroups
+import com.example.bondsflashcards.data.reportLearningGroups
 
 private const val QUIZ_SIZE = 10
 private const val MATCH_SIZE = 5
@@ -29,16 +41,34 @@ private const val DECK_SIZE = 12
 sealed interface Screen {
     data object Home : Screen
     data object Browse : Screen
+    data object SectorTraining : Screen
     data object QuizIssuer : Screen
     data object QuizSector : Screen
     data object Match : Screen
-    data object Flashcards : Screen
+    data object EmitterCards : Screen
+    data object OfzCards : Screen
     data object TheoryMenu : Screen
     data class TheorySession(val topic: String?, val count: Int, val label: String) : Screen
     data object OfzMenu : Screen
     data object OfzReference : Screen
     data class OfzSession(
         val mode: OfzMode,
+        val category: String?,
+        val count: Int,
+        val label: String,
+    ) : Screen
+    data object VdoMenu : Screen
+    data object VdoReference : Screen
+    data class VdoSession(
+        val mode: VdoMode,
+        val category: String?,
+        val count: Int,
+        val label: String,
+    ) : Screen
+    data object ReportMenu : Screen
+    data object ReportReference : Screen
+    data class ReportSession(
+        val mode: ReportMode,
         val category: String?,
         val count: Int,
         val label: String,
@@ -55,7 +85,8 @@ sealed interface Screen {
 @Composable
 fun BondsFlashCardsApp() {
     val context = LocalContext.current
-    val sectors = remember { context.loadSectors() }
+    // Сектора эмитентов, выпуски ОФЗ и группы по отчётности: и обучение, и тесты, и карточки.
+    val sectors = remember { context.loadSectors() + ofzIssueGroups() + reportLearningGroups() }
     val store = remember { LearningStore(context) }
     val flags by store.flags.collectAsState()
     var screen by remember { mutableStateOf<Screen>(Screen.Home) }
@@ -65,6 +96,8 @@ fun BondsFlashCardsApp() {
     val learnedNames = remember(flags) { store.learnedNames() }
     val theoryBest by store.theoryBest.collectAsState()
     val ofzBest by store.ofzBest.collectAsState()
+    val vdoBest by store.vdoBest.collectAsState()
+    val reportBest by store.reportBest.collectAsState()
 
     when (val s = screen) {
         Screen.Home -> HomeScreen(
@@ -73,13 +106,16 @@ fun BondsFlashCardsApp() {
             learnedCount = learnedCount,
             theoryBest = theoryBest,
             ofzBest = ofzBest,
+            vdoBest = vdoBest,
+            reportBest = reportBest,
             onBrowse = { screen = Screen.Browse },
-            onCards = { screen = Screen.Flashcards },
-            onQuizIssuer = { screen = Screen.QuizIssuer },
-            onQuizSector = { screen = Screen.QuizSector },
-            onMatch = { screen = Screen.Match },
+            onSectorTraining = { screen = Screen.SectorTraining },
             onTheory = { screen = Screen.TheoryMenu },
-            onOfz = { screen = Screen.OfzMenu }
+            onOfz = { screen = Screen.OfzMenu },
+            onVdo = { screen = Screen.VdoMenu },
+            onReport = { screen = Screen.ReportMenu },
+            onEmitterCards = { screen = Screen.EmitterCards },
+            onOfzCards = { screen = Screen.OfzCards }
         )
 
         Screen.Browse -> BrowseScreen(
@@ -88,13 +124,22 @@ fun BondsFlashCardsApp() {
             onBack = { screen = Screen.Home }
         )
 
+        Screen.SectorTraining -> SectorTrainMenuScreen(
+            learnedCount = learnedCount,
+            totalCount = totalCount,
+            onBack = { screen = Screen.Home },
+            onQuizIssuer = { screen = Screen.QuizIssuer },
+            onQuizSector = { screen = Screen.QuizSector },
+            onMatch = { screen = Screen.Match }
+        )
+
         Screen.QuizIssuer -> {
             val questions = remember { buildIssuerSectorQuiz(sectors, QUIZ_SIZE) }
             QuizScreen(
                 title = "Эмитент → сектор",
                 promptPrefix = "К какому сектору относится эмитент?",
                 questions = questions,
-                onBack = { screen = Screen.Home },
+                onBack = { screen = Screen.SectorTraining },
                 isLearned = store::isLearned,
                 onCorrect = { store.markCorrect(it, DIR_ISSUER_TO_SECTOR) },
                 onFinish = { score, total, mistakes ->
@@ -111,7 +156,7 @@ fun BondsFlashCardsApp() {
                 title = "Сектор → эмитент",
                 promptPrefix = "Какой эмитент относится к этому сектору?",
                 questions = questions,
-                onBack = { screen = Screen.Home },
+                onBack = { screen = Screen.SectorTraining },
                 isLearned = store::isLearned,
                 onCorrect = { store.markCorrect(it, DIR_SECTOR_TO_ISSUER) },
                 onFinish = { score, total, mistakes ->
@@ -126,18 +171,37 @@ fun BondsFlashCardsApp() {
             val items = remember { buildMatchRound(sectors, MATCH_SIZE) }
             MatchScreen(
                 items = items,
-                onBack = { screen = Screen.Home },
+                onBack = { screen = Screen.SectorTraining },
                 onRestart = { screen = Screen.Match },
                 onHome = { screen = Screen.Home }
             )
         }
 
-        Screen.Flashcards -> {
-            val items = remember { buildDeck(sectors, DECK_SIZE) }
-            FlashcardsScreen(
-                items = items,
+        Screen.EmitterCards -> {
+            val questions = remember { buildIssuerSectorQuiz(sectors, DECK_SIZE) }
+            TapCardsScreen(
+                title = "Флеш-карты: эмитенты",
+                questions = questions,
                 onBack = { screen = Screen.Home },
-                onExit = { screen = Screen.Home }
+                onFinish = { score, total, mistakes ->
+                    screen = Screen.Result("Флеш-карты: эмитенты", score, total, mistakes) {
+                        screen = Screen.EmitterCards
+                    }
+                }
+            )
+        }
+
+        Screen.OfzCards -> {
+            val questions = remember { buildOfzIssueCards(DECK_SIZE) }
+            TapCardsScreen(
+                title = "Флеш-карты: ОФЗ",
+                questions = questions,
+                onBack = { screen = Screen.Home },
+                onFinish = { score, total, mistakes ->
+                    screen = Screen.Result("Флеш-карты: ОФЗ", score, total, mistakes) {
+                        screen = Screen.OfzCards
+                    }
+                }
             )
         }
 
@@ -171,6 +235,7 @@ fun BondsFlashCardsApp() {
             best = ofzBest,
             onBack = { screen = Screen.Home },
             onReference = { screen = Screen.OfzReference },
+            onCards = { screen = Screen.OfzCards },
             onStart = { mode, category, count, label ->
                 screen = Screen.OfzSession(mode, category, count, label)
             }
@@ -201,6 +266,86 @@ fun BondsFlashCardsApp() {
                     store.recordOfzResult(score, total)
                     screen = Screen.Result(s.label, score, total, mistakes) {
                         screen = Screen.OfzSession(s.mode, s.category, s.count, s.label)
+                    }
+                }
+            )
+        }
+
+        Screen.VdoMenu -> VdoMenuScreen(
+            best = vdoBest,
+            onBack = { screen = Screen.Home },
+            onReference = { screen = Screen.VdoReference },
+            onStart = { mode, category, count, label ->
+                screen = Screen.VdoSession(mode, category, count, label)
+            }
+        )
+
+        Screen.VdoReference -> VdoReferenceScreen(onBack = { screen = Screen.VdoMenu })
+
+        is Screen.VdoSession -> {
+            val questions = remember {
+                when (s.mode) {
+                    VdoMode.RATINGS -> buildVdoRatingDrill()
+                    VdoMode.MECHANISMS -> buildVdoMechanismDrill()
+                    VdoMode.BANK -> buildVdoQuiz(s.count, s.category)
+                }
+            }
+            QuizScreen(
+                title = s.label,
+                promptPrefix = when (s.mode) {
+                    VdoMode.RATINGS -> "К какой категории относится рейтинг?"
+                    VdoMode.MECHANISMS -> "Что это значит для инвестора?"
+                    VdoMode.BANK -> "Выберите один вариант ответа"
+                },
+                questions = questions,
+                onBack = { screen = Screen.VdoMenu },
+                isLearned = { false },
+                onCorrect = {},
+                onFinish = { score, total, mistakes ->
+                    store.recordVdoResult(score, total)
+                    screen = Screen.Result(s.label, score, total, mistakes) {
+                        screen = Screen.VdoSession(s.mode, s.category, s.count, s.label)
+                    }
+                }
+            )
+        }
+
+        Screen.ReportMenu -> ReportMenuScreen(
+            best = reportBest,
+            onBack = { screen = Screen.Home },
+            onReference = { screen = Screen.ReportReference },
+            onStart = { mode, category, count, label ->
+                screen = Screen.ReportSession(mode, category, count, label)
+            }
+        )
+
+        Screen.ReportReference -> ReportReferenceScreen(onBack = { screen = Screen.ReportMenu })
+
+        is Screen.ReportSession -> {
+            val questions = remember {
+                when (s.mode) {
+                    ReportMode.TERMS -> buildReportTermDrill()
+                    ReportMode.RATIOS -> buildReportRatioDrill()
+                    ReportMode.STANDARDS -> buildReportStandardDrill()
+                    ReportMode.BANK -> buildReportQuiz(s.count, s.category)
+                }
+            }
+            QuizScreen(
+                title = s.label,
+                promptPrefix = when (s.mode) {
+                    ReportMode.TERMS -> "Что означает этот термин?"
+                    ReportMode.RATIOS -> "Как считается этот показатель?"
+                    ReportMode.STANDARDS -> "Что регулирует этот стандарт?"
+                    ReportMode.BANK -> "Выберите один вариант ответа"
+                },
+                questions = questions,
+                onBack = { screen = Screen.ReportMenu },
+                isLearned = { false },
+                onCorrect = {},
+                onFinish = { score, total, mistakes ->
+                    store.recordReportResult(score, total)
+                    screen = Screen.Result(s.label, score, total, mistakes) {
+                        screen = Screen.ReportSession(s.mode, s.category, s.count, s.label)
                     }
                 }
             )
