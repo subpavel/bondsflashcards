@@ -2,9 +2,11 @@ package com.example.bondsflashcards.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,10 +15,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -35,12 +39,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -54,6 +61,8 @@ import com.example.bondsflashcards.data.Mistake
 import com.example.bondsflashcards.data.NO_RESULT
 import com.example.bondsflashcards.data.OfzMode
 import com.example.bondsflashcards.data.OFZ_QUICK_COUNT
+import com.example.bondsflashcards.data.PlayerLevel
+import com.example.bondsflashcards.data.PlayerState
 import com.example.bondsflashcards.data.Question
 import com.example.bondsflashcards.data.REPORT_QUICK_COUNT
 import com.example.bondsflashcards.data.ReportMode
@@ -61,6 +70,10 @@ import com.example.bondsflashcards.data.Sector
 import com.example.bondsflashcards.data.THEORY_QUICK_COUNT
 import com.example.bondsflashcards.data.VDO_QUICK_COUNT
 import com.example.bondsflashcards.data.VdoMode
+import com.example.bondsflashcards.data.levelTitle
+import com.example.bondsflashcards.data.xpForNextLevel
+import com.example.bondsflashcards.data.xpRules
+import com.example.bondsflashcards.data.xpToReachLevel
 import com.example.bondsflashcards.data.ofzCategorySizes
 import com.example.bondsflashcards.data.ofzKinds
 import com.example.bondsflashcards.data.ofzIssues
@@ -90,19 +103,75 @@ private val WrongRedBg = Color(0xFFFFEBEE)
 private const val CARD_REVEAL_CORRECT_MS = 1200L
 private const val CARD_REVEAL_WRONG_MS = 2600L
 
+/** Уровень и опыт, доступные любой шапке: значок слева виден на всех экранах. */
+val LocalPlayerLevel = compositionLocalOf<PlayerLevel?> { null }
+val LocalOnLevelClick = staticCompositionLocalOf<() -> Unit> { {} }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AppBar(title: String, onBack: (() -> Unit)? = null) {
+private fun AppBar(
+    title: String,
+    onBack: (() -> Unit)? = null,
+) {
+    val level = LocalPlayerLevel.current
+    val onLevelClick = LocalOnLevelClick.current
     CenterAlignedTopAppBar(
         title = {
             Text(title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         },
         navigationIcon = {
-            if (onBack != null) {
-                IconButton(onClick = onBack) { Text("←", fontSize = 24.sp) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onBack != null) {
+                    IconButton(onClick = onBack) { Text("←", fontSize = 24.sp) }
+                }
+                if (level != null) {
+                    LevelBadge(level, onLevelClick)
+                }
             }
         }
     )
+}
+
+/** Значок уровня в левом верхнем углу: номер уровня и полоса опыта. */
+@Composable
+private fun LevelBadge(level: PlayerLevel, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .padding(start = 8.dp, end = 4.dp)
+            .clip(RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(26.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                level.level.toString(),
+                color = MaterialTheme.colorScheme.onPrimary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        Spacer(Modifier.width(6.dp))
+        Column {
+            LinearProgressIndicator(
+                progress = { level.progress },
+                modifier = Modifier.width(46.dp).height(5.dp)
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                "${level.xp} XP",
+                fontSize = 9.sp,
+                maxLines = 1,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
 }
 
 @Composable
@@ -713,6 +782,173 @@ fun ReportReferenceScreen(onBack: () -> Unit) {
 }
 
 @Composable
+fun ProgressScreen(player: PlayerState, onBack: () -> Unit) {
+    val level = player.playerLevel
+    AppScaffold("Уровень и опыт", onBack = onBack) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer
+                    )
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    level.level.toString(),
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    fontSize = 24.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Spacer(Modifier.width(14.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    "Уровень ${level.level}",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    level.title,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        LinearProgressIndicator(
+                            progress = { level.progress },
+                            modifier = Modifier.fillMaxWidth().height(10.dp)
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "${level.xp} XP всего · до уровня ${level.level + 1} осталось ${level.xpToNext} XP",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            "Внутри уровня: ${level.xpInLevel} из ${level.xpForNextLevel} XP",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StatCard("Серия", "${player.streakDays} дн.", Modifier.weight(1f))
+                    StatCard("Сегодня XP", "+${player.todayXp}", Modifier.weight(1f))
+                    StatCard("Заданий", player.todayTasks.toString(), Modifier.weight(1f))
+                }
+            }
+            item {
+                Text(
+                    "Опыт начисляется один раз за завершённое задание. Ошибки опыт не отнимают: " +
+                        "важно дойти до конца и разобрать ошибки.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            item { SectionHeader("Как начисляется опыт") }
+            items(xpRules, key = { it.action }) { rule ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                    )
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(rule.action, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            rule.xp,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+            item { SectionHeader("Уровни") }
+            items((1..12).toList(), key = { it }) { lvl ->
+                val from = xpToReachLevel(lvl)
+                val to = xpForNextLevel(lvl)
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (lvl == level.level) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLow
+                        }
+                    )
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Ур. $lvl",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(levelTitle(lvl), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            "с $from XP · шаг $to",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatCard(label: String, value: String, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        )
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                value,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
 private fun InfoCard(title: String, summary: String, bullets: List<String>) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -1041,10 +1277,12 @@ fun ResultScreen(
     score: Int,
     total: Int,
     mistakes: List<Mistake>,
+    xpGained: Int = 0,
     onRestart: () -> Unit,
     onHome: () -> Unit,
 ) {
     AppScaffold(title, onBack = onHome) { padding ->
+        val level = LocalPlayerLevel.current
         val percent = if (total == 0) 0 else score * 100 / total
         val comment = when {
             percent >= 90 -> "Отлично!"
@@ -1063,6 +1301,33 @@ fun ResultScreen(
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            if (xpGained > 0) {
+                Spacer(Modifier.height(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "+$xpGained XP",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        if (level != null) {
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                "Уровень ${level.level} · ${level.title}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
             Spacer(Modifier.height(16.dp))
             Row {
                 OutlinedButton(onClick = onRestart, modifier = Modifier.weight(1f)) { Text("Повторить") }
@@ -1118,12 +1383,14 @@ fun MatchScreen(
     onBack: () -> Unit,
     onRestart: () -> Unit,
     onHome: () -> Unit,
+    onComplete: (attempts: Int, pairs: Int) -> Int = { _, _ -> 0 },
 ) {
     AppScaffold("Сопоставление", onBack = onBack) { padding ->
         var selected by remember { mutableStateOf<Int?>(null) }
         var matched by remember { mutableStateOf(setOf<Int>()) }
         var wrongFlash by remember { mutableStateOf<Int?>(null) }
         var attempts by remember { mutableStateOf(0) }
+        var xpGained by remember { mutableStateOf(0) }
         val issuerOrder = remember { items.indices.shuffled() }
         val sectorOrder = remember { items.indices.shuffled() }
 
@@ -1135,6 +1402,10 @@ fun MatchScreen(
         }
 
         val done = (0 until items.size).all { matched.contains(it) }
+
+        LaunchedEffect(done) {
+            if (done) xpGained = onComplete(attempts, items.size)
+        }
 
         Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
             Text(
@@ -1210,6 +1481,14 @@ fun MatchScreen(
                             color = CorrectGreen,
                             style = MaterialTheme.typography.bodyMedium
                         )
+                        if (xpGained > 0) {
+                            Text(
+                                "Получено +$xpGained XP",
+                                color = CorrectGreen,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
                 Spacer(Modifier.height(12.dp))

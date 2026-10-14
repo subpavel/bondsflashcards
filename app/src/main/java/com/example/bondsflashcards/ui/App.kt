@@ -1,6 +1,8 @@
 package com.example.bondsflashcards.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +42,7 @@ private const val DECK_SIZE = 12
 
 sealed interface Screen {
     data object Home : Screen
+    data object Progress : Screen
     data object Browse : Screen
     data object SectorTraining : Screen
     data object QuizIssuer : Screen
@@ -78,6 +81,7 @@ sealed interface Screen {
         val score: Int,
         val total: Int,
         val mistakes: List<Mistake>,
+        val xpGained: Int = 0,
         val restart: () -> Unit,
     ) : Screen
 }
@@ -98,8 +102,17 @@ fun BondsFlashCardsApp() {
     val ofzBest by store.ofzBest.collectAsState()
     val vdoBest by store.vdoBest.collectAsState()
     val reportBest by store.reportBest.collectAsState()
+    val player by store.player.collectAsState()
 
+    // Ежедневный опыт и серия дней: начисляются один раз при заходе в приложение.
+    LaunchedEffect(Unit) { store.registerVisit() }
+
+    CompositionLocalProvider(
+        LocalPlayerLevel provides player.playerLevel,
+        LocalOnLevelClick provides { screen = Screen.Progress }
+    ) {
     when (val s = screen) {
+        Screen.Progress -> ProgressScreen(player = player, onBack = { screen = Screen.Home })
         Screen.Home -> HomeScreen(
             sectorCount = sectors.size,
             totalCount = totalCount,
@@ -143,8 +156,9 @@ fun BondsFlashCardsApp() {
                 isLearned = store::isLearned,
                 onCorrect = { store.markCorrect(it, DIR_ISSUER_TO_SECTOR) },
                 onFinish = { score, total, mistakes ->
+                    val gained = store.awardQuiz(score, total)
                     screen = Screen.Result(
-                        "Эмитент → сектор", score, total, mistakes
+                        "Эмитент → сектор", score, total, mistakes, xpGained = gained
                     ) { screen = Screen.QuizIssuer }
                 }
             )
@@ -160,8 +174,9 @@ fun BondsFlashCardsApp() {
                 isLearned = store::isLearned,
                 onCorrect = { store.markCorrect(it, DIR_SECTOR_TO_ISSUER) },
                 onFinish = { score, total, mistakes ->
+                    val gained = store.awardQuiz(score, total)
                     screen = Screen.Result(
-                        "Сектор → эмитент", score, total, mistakes
+                        "Сектор → эмитент", score, total, mistakes, xpGained = gained
                     ) { screen = Screen.QuizSector }
                 }
             )
@@ -173,7 +188,8 @@ fun BondsFlashCardsApp() {
                 items = items,
                 onBack = { screen = Screen.SectorTraining },
                 onRestart = { screen = Screen.Match },
-                onHome = { screen = Screen.Home }
+                onHome = { screen = Screen.Home },
+                onComplete = { attempts, pairs -> store.awardMatch(attempts, pairs) }
             )
         }
 
@@ -184,7 +200,10 @@ fun BondsFlashCardsApp() {
                 questions = questions,
                 onBack = { screen = Screen.Home },
                 onFinish = { score, total, mistakes ->
-                    screen = Screen.Result("Флеш-карты: эмитенты", score, total, mistakes) {
+                    screen = Screen.Result(
+                        "Флеш-карты: эмитенты", score, total, mistakes,
+                        xpGained = store.awardCards(score, total)
+                    ) {
                         screen = Screen.EmitterCards
                     }
                 }
@@ -198,7 +217,10 @@ fun BondsFlashCardsApp() {
                 questions = questions,
                 onBack = { screen = Screen.Home },
                 onFinish = { score, total, mistakes ->
-                    screen = Screen.Result("Флеш-карты: ОФЗ", score, total, mistakes) {
+                    screen = Screen.Result(
+                        "Флеш-карты: ОФЗ", score, total, mistakes,
+                        xpGained = store.awardCards(score, total)
+                    ) {
                         screen = Screen.OfzCards
                     }
                 }
@@ -223,8 +245,9 @@ fun BondsFlashCardsApp() {
                 isLearned = { false },
                 onCorrect = {},
                 onFinish = { score, total, mistakes ->
+                    val gained = store.awardQuiz(score, total)
                     store.recordTheoryResult(score, total)
-                    screen = Screen.Result(s.label, score, total, mistakes) {
+                    screen = Screen.Result(s.label, score, total, mistakes, xpGained = gained) {
                         screen = Screen.TheorySession(s.topic, s.count, s.label)
                     }
                 }
@@ -263,8 +286,9 @@ fun BondsFlashCardsApp() {
                 isLearned = { false },
                 onCorrect = {},
                 onFinish = { score, total, mistakes ->
+                    val gained = store.awardQuiz(score, total)
                     store.recordOfzResult(score, total)
-                    screen = Screen.Result(s.label, score, total, mistakes) {
+                    screen = Screen.Result(s.label, score, total, mistakes, xpGained = gained) {
                         screen = Screen.OfzSession(s.mode, s.category, s.count, s.label)
                     }
                 }
@@ -302,8 +326,9 @@ fun BondsFlashCardsApp() {
                 isLearned = { false },
                 onCorrect = {},
                 onFinish = { score, total, mistakes ->
+                    val gained = store.awardQuiz(score, total)
                     store.recordVdoResult(score, total)
-                    screen = Screen.Result(s.label, score, total, mistakes) {
+                    screen = Screen.Result(s.label, score, total, mistakes, xpGained = gained) {
                         screen = Screen.VdoSession(s.mode, s.category, s.count, s.label)
                     }
                 }
@@ -343,8 +368,9 @@ fun BondsFlashCardsApp() {
                 isLearned = { false },
                 onCorrect = {},
                 onFinish = { score, total, mistakes ->
+                    val gained = store.awardQuiz(score, total)
                     store.recordReportResult(score, total)
-                    screen = Screen.Result(s.label, score, total, mistakes) {
+                    screen = Screen.Result(s.label, score, total, mistakes, xpGained = gained) {
                         screen = Screen.ReportSession(s.mode, s.category, s.count, s.label)
                     }
                 }
@@ -356,8 +382,10 @@ fun BondsFlashCardsApp() {
             score = s.score,
             total = s.total,
             mistakes = s.mistakes,
+            xpGained = s.xpGained,
             onRestart = s.restart,
             onHome = { screen = Screen.Home }
         )
+    }
     }
 }

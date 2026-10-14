@@ -1,6 +1,7 @@
 package com.example.bondsflashcards.data
 
 import android.content.Context
+import java.util.Calendar
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -30,6 +31,10 @@ class LearningStore(context: Context) {
     /** Лучший результат тренировки по МСФО и РСБУ в процентах или [NO_RESULT]. */
     val reportBest: StateFlow<Int> = _reportBest
 
+    private val _player = MutableStateFlow(loadPlayer())
+    /** Опыт, уровень и серия занятий. */
+    val player: StateFlow<PlayerState> = _player
+
     private fun load(): Map<String, Int> {
         val result = mutableMapOf<String, Int>()
         prefs.getStringSet(KEY_ENTRIES, emptySet())?.forEach { entry ->
@@ -49,15 +54,85 @@ class LearningStore(context: Context) {
     fun learnedNames(): Set<String> =
         _flags.value.filterKeys { isLearned(it) }.keys
 
-    fun markCorrect(issuer: String, direction: Int) {
+    /**
+     * Отмечает верный ответ по позиции. Возвращает true, если позиция стала выученной
+     * именно сейчас: за это начисляется опыт.
+     */
+    fun markCorrect(issuer: String, direction: Int): Boolean {
         val current = _flags.value[issuer] ?: 0
         val updated = current or direction
-        if (updated != current) {
-            _flags.value = _flags.value + (issuer to updated)
-            val persisted = _flags.value.map { (name, value) -> "$name=$value" }.toSet()
-            prefs.edit().putStringSet(KEY_ENTRIES, persisted).apply()
-        }
+        if (updated == current) return false
+        _flags.value = _flags.value + (issuer to updated)
+        val persisted = _flags.value.map { (name, value) -> "$name=$value" }.toSet()
+        prefs.edit().putStringSet(KEY_ENTRIES, persisted).apply()
+        val learned = (updated and ISSUER_LEARNED) == ISSUER_LEARNED &&
+            (current and ISSUER_LEARNED) != ISSUER_LEARNED
+        if (learned) award(XP_LEARNED, task = false)
+        return learned
     }
+
+    // ── Опыт и уровни ─────────────────────────────────────────────────────────
+
+    private fun loadPlayer(): PlayerState {
+        val sameDay = prefs.getLong(KEY_TODAY_DAY, Long.MIN_VALUE) == dayKey(0)
+        return PlayerState(
+            xp = prefs.getInt(KEY_XP, 0),
+            streakDays = prefs.getInt(KEY_STREAK, 0),
+            todayXp = if (sameDay) prefs.getInt(KEY_TODAY_XP, 0) else 0,
+            todayTasks = if (sameDay) prefs.getInt(KEY_TODAY_TASKS, 0) else 0,
+        )
+    }
+
+    private fun award(amount: Int, task: Boolean): Int {
+        if (amount <= 0) return 0
+        val today = dayKey(0)
+        val sameDay = prefs.getLong(KEY_TODAY_DAY, Long.MIN_VALUE) == today
+        val current = _player.value
+        val next = current.copy(
+            xp = current.xp + amount,
+            todayXp = (if (sameDay) current.todayXp else 0) + amount,
+            todayTasks = (if (sameDay) current.todayTasks else 0) + if (task) 1 else 0,
+        )
+        _player.value = next
+        prefs.edit()
+            .putInt(KEY_XP, next.xp)
+            .putInt(KEY_TODAY_XP, next.todayXp)
+            .putInt(KEY_TODAY_TASKS, next.todayTasks)
+            .putLong(KEY_TODAY_DAY, today)
+            .apply()
+        return amount
+    }
+
+    /** Опыт за завершённый тест. */
+    fun awardQuiz(correct: Int, total: Int): Int = award(quizXp(correct, total), task = true)
+
+    /** Опыт за раунд флеш-карточек. */
+    fun awardCards(correct: Int, total: Int): Int = award(cardsXp(correct, total), task = true)
+
+    /** Опыт за раунд сопоставления. */
+    fun awardMatch(attempts: Int, pairs: Int): Int = award(matchXp(attempts, pairs), task = true)
+
+    /**
+     * Отмечает заход в приложение: первый раз за день даёт опыт и продлевает серию.
+     * Возвращает начисленный опыт (0, если сегодня уже заходили).
+     */
+    fun registerVisit(): Int {
+        val today = dayKey(0)
+        val last = prefs.getLong(KEY_LAST_DAY, Long.MIN_VALUE)
+        if (last == today) return 0
+        val streak = if (last == dayKey(-1)) prefs.getInt(KEY_STREAK, 0) + 1 else 1
+        prefs.edit().putLong(KEY_LAST_DAY, today).putInt(KEY_STREAK, streak).apply()
+        _player.value = _player.value.copy(streakDays = streak)
+        return award(XP_DAILY + streakBonus(streak), task = false)
+    }
+
+    private fun dayKey(offsetDays: Int): Long {
+        val calendar = Calendar.getInstance()
+        calendar.add(Calendar.DAY_OF_YEAR, offsetDays)
+        return calendar.get(Calendar.YEAR) * 1000L + calendar.get(Calendar.DAY_OF_YEAR)
+    }
+
+    // ── Лучшие результаты ─────────────────────────────────────────────────────
 
     /** Возвращает лучший результат в процентах: он же сохраняется в настройках. */
     fun recordTheoryResult(score: Int, total: Int): Int =
@@ -90,6 +165,12 @@ class LearningStore(context: Context) {
         const val KEY_OFZ_BEST = "ofz_best_percent"
         const val KEY_VDO_BEST = "vdo_best_percent"
         const val KEY_REPORT_BEST = "report_best_percent"
+        const val KEY_XP = "player_xp"
+        const val KEY_STREAK = "player_streak"
+        const val KEY_LAST_DAY = "player_last_day"
+        const val KEY_TODAY_DAY = "player_today_day"
+        const val KEY_TODAY_XP = "player_today_xp"
+        const val KEY_TODAY_TASKS = "player_today_tasks"
     }
 }
 
