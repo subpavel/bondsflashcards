@@ -179,6 +179,9 @@ data class AppColors(
     /** Золотые облигации: тёплое золото. */
     val gold: Color,
     val goldContainer: Color,
+    /** Линкеры: винно-красный, отдельный от золота и от цвета ошибки. */
+    val linker: Color,
+    val linkerContainer: Color,
     /** Градиент главного экрана: от плотного зелёного к более глубокому. */
     val heroGradient: List<Color>,
 )
@@ -206,6 +209,8 @@ val LightAppColors = AppColors(
     currencyContainer = Color(0xFFE2EAF7),
     gold = Color(0xFF7A6000),
     goldContainer = Color(0xFFFFF1BF),
+    linker = Color(0xFF8E2440),
+    linkerContainer = Color(0xFFFBE1E6),
     heroGradient = listOf(Color(0xFF007D57), Color(0xFF005C3F)),
 )
 
@@ -232,6 +237,8 @@ val DarkAppColors = AppColors(
     currencyContainer = Color(0xFF1B2942),
     gold = Color(0xFFEFC654),
     goldContainer = Color(0xFF3B2D05),
+    linker = Color(0xFFF2A3B2),
+    linkerContainer = Color(0xFF3D1620),
     heroGradient = listOf(Color(0xFF0C7A54), Color(0xFF06452E)),
 )
 

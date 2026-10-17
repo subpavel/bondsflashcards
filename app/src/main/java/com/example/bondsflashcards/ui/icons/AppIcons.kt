@@ -181,6 +181,18 @@ object AppIcons {
         close()
     }
 
+    /** Восходящая линия со стрелкой — линкеры и индексация. */
+    val TrendingUp: ImageVector = strokeIcon("TrendingUp") {
+        moveTo(4f, 17.4f)
+        lineTo(9.6f, 11.6f)
+        lineTo(13.4f, 15.2f)
+        lineTo(19.4f, 7.4f)
+        // Наконечник стрелки.
+        moveTo(13.8f, 7.4f)
+        lineTo(19.4f, 7.4f)
+        lineTo(19.4f, 13f)
+    }
+
     private fun strokeIcon(
         name: String,
         strokeWidth: Float = 1.9f,

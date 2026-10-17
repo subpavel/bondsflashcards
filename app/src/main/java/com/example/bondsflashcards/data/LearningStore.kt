@@ -39,6 +39,10 @@ class LearningStore(context: Context) {
     /** Лучший результат по золотым облигациям в процентах или [NO_RESULT]. */
     val goldBest: StateFlow<Int> = _goldBest
 
+    private val _linkerBest = MutableStateFlow(prefs.getInt(KEY_LINKER_BEST, NO_RESULT))
+    /** Лучший результат по линкерам в процентах или [NO_RESULT]. */
+    val linkerBest: StateFlow<Int> = _linkerBest
+
     private val _player = MutableStateFlow(loadPlayer())
     /** Опыт, уровень и серия занятий. */
     val player: StateFlow<PlayerState> = _player
@@ -166,6 +170,10 @@ class LearningStore(context: Context) {
     fun recordGoldResult(score: Int, total: Int): Int =
         recordBest(KEY_GOLD_BEST, _goldBest, score, total)
 
+    /** То же самое для тренировки по линкерам. */
+    fun recordLinkerResult(score: Int, total: Int): Int =
+        recordBest(KEY_LINKER_BEST, _linkerBest, score, total)
+
     private fun recordBest(key: String, flow: MutableStateFlow<Int>, score: Int, total: Int): Int {
         val percent = if (total <= 0) 0 else score * 100 / total
         if (percent > flow.value) {
@@ -183,6 +191,7 @@ class LearningStore(context: Context) {
         const val KEY_REPORT_BEST = "report_best_percent"
         const val KEY_CURRENCY_BEST = "currency_best_percent"
         const val KEY_GOLD_BEST = "gold_best_percent"
+        const val KEY_LINKER_BEST = "linker_best_percent"
         const val KEY_XP = "player_xp"
         const val KEY_STREAK = "player_streak"
         const val KEY_LAST_DAY = "player_last_day"

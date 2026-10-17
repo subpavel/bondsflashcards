@@ -18,6 +18,7 @@ import com.example.bondsflashcards.data.DIR_ISSUER_TO_SECTOR
 import com.example.bondsflashcards.data.DIR_SECTOR_TO_ISSUER
 import com.example.bondsflashcards.data.CurrencyMode
 import com.example.bondsflashcards.data.GoldMode
+import com.example.bondsflashcards.data.LinkerMode
 import com.example.bondsflashcards.data.LearningStore
 import com.example.bondsflashcards.data.Mistake
 import com.example.bondsflashcards.data.OfzMode
@@ -31,6 +32,9 @@ import com.example.bondsflashcards.data.buildGoldInstrumentDrill
 import com.example.bondsflashcards.data.buildGoldMechanismDrill
 import com.example.bondsflashcards.data.buildGoldQuiz
 import com.example.bondsflashcards.data.buildIssuerSectorQuiz
+import com.example.bondsflashcards.data.buildLinkerKindDrill
+import com.example.bondsflashcards.data.buildLinkerMechanismDrill
+import com.example.bondsflashcards.data.buildLinkerQuiz
 import com.example.bondsflashcards.data.buildMatchRound
 import com.example.bondsflashcards.data.buildOfzCodeQuiz
 import com.example.bondsflashcards.data.buildOfzIssueCards
@@ -105,6 +109,14 @@ sealed interface Screen {
         val count: Int,
         val label: String,
     ) : Screen
+    data object LinkerMenu : Screen
+    data object LinkerReference : Screen
+    data class LinkerSession(
+        val mode: LinkerMode,
+        val category: String?,
+        val count: Int,
+        val label: String,
+    ) : Screen
     data class Result(
         val title: String,
         val score: Int,
@@ -133,6 +145,7 @@ fun BondsFlashCardsApp() {
     val reportBest by store.reportBest.collectAsState()
     val currencyBest by store.currencyBest.collectAsState()
     val goldBest by store.goldBest.collectAsState()
+    val linkerBest by store.linkerBest.collectAsState()
     val player by store.player.collectAsState()
 
     // Ежедневный опыт и серия дней: начисляются один раз при заходе в приложение.
@@ -159,6 +172,7 @@ fun BondsFlashCardsApp() {
             reportBest = reportBest,
             currencyBest = currencyBest,
             goldBest = goldBest,
+            linkerBest = linkerBest,
             player = player,
             onBrowse = { screen = Screen.Browse },
             onSectorTraining = { screen = Screen.SectorTraining },
@@ -168,6 +182,7 @@ fun BondsFlashCardsApp() {
             onReport = { screen = Screen.ReportMenu },
             onCurrency = { screen = Screen.CurrencyMenu },
             onGold = { screen = Screen.GoldMenu },
+            onLinker = { screen = Screen.LinkerMenu },
             onEmitterCards = { screen = Screen.EmitterCards },
             onOfzCards = { screen = Screen.OfzCards }
         )
@@ -495,6 +510,48 @@ fun BondsFlashCardsApp() {
                     store.recordGoldResult(score, total)
                     screen = Screen.Result(s.label, score, total, mistakes, xpGained = gained) {
                         screen = Screen.GoldSession(s.mode, s.category, s.count, s.label)
+                    }
+                }
+            )
+        }
+
+        Screen.LinkerMenu -> LinkerMenuScreen(
+            best = linkerBest,
+            onBack = { screen = Screen.Home },
+            onReference = { screen = Screen.LinkerReference },
+            onStart = { mode, category, count, label ->
+                screen = Screen.LinkerSession(mode, category, count, label)
+            }
+        )
+
+        Screen.LinkerReference -> LinkerReferenceScreen(
+            onBack = { screen = Screen.LinkerMenu }
+        )
+
+        is Screen.LinkerSession -> {
+            val questions = remember {
+                when (s.mode) {
+                    LinkerMode.KINDS -> buildLinkerKindDrill()
+                    LinkerMode.MECHANISMS -> buildLinkerMechanismDrill()
+                    LinkerMode.BANK -> buildLinkerQuiz(s.count, s.category)
+                }
+            }
+            QuizScreen(
+                title = s.label,
+                promptPrefix = when (s.mode) {
+                    LinkerMode.KINDS -> "К чему привязан номинал?"
+                    LinkerMode.MECHANISMS -> "Что означает этот термин?"
+                    LinkerMode.BANK -> "Выберите один вариант ответа"
+                },
+                questions = questions,
+                onBack = { screen = Screen.LinkerMenu },
+                isLearned = { false },
+                onCorrect = {},
+                onFinish = { score, total, mistakes ->
+                    val gained = store.awardQuiz(score, total)
+                    store.recordLinkerResult(score, total)
+                    screen = Screen.Result(s.label, score, total, mistakes, xpGained = gained) {
+                        screen = Screen.LinkerSession(s.mode, s.category, s.count, s.label)
                     }
                 }
             )

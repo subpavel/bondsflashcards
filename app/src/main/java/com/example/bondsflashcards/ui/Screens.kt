@@ -58,6 +58,8 @@ import com.example.bondsflashcards.data.CURRENCY_QUICK_COUNT
 import com.example.bondsflashcards.data.CurrencyMode
 import com.example.bondsflashcards.data.GOLD_QUICK_COUNT
 import com.example.bondsflashcards.data.GoldMode
+import com.example.bondsflashcards.data.LINKER_QUICK_COUNT
+import com.example.bondsflashcards.data.LinkerMode
 import com.example.bondsflashcards.data.MatchItem
 import com.example.bondsflashcards.data.Mistake
 import com.example.bondsflashcards.data.NO_RESULT
@@ -82,6 +84,12 @@ import com.example.bondsflashcards.data.goldMechanisms
 import com.example.bondsflashcards.data.goldQuestions
 import com.example.bondsflashcards.data.goldTopics
 import com.example.bondsflashcards.data.levelTitle
+import com.example.bondsflashcards.data.linkerCategorySizes
+import com.example.bondsflashcards.data.linkerKinds
+import com.example.bondsflashcards.data.linkerMechanisms
+import com.example.bondsflashcards.data.linkerQuestions
+import com.example.bondsflashcards.data.linkerTopics
+import com.example.bondsflashcards.data.veb58Case
 import com.example.bondsflashcards.data.ofzCategorySizes
 import com.example.bondsflashcards.data.ofzIssues
 import com.example.bondsflashcards.data.ofzKinds
@@ -127,6 +135,7 @@ fun HomeScreen(
     reportBest: Int,
     currencyBest: Int,
     goldBest: Int,
+    linkerBest: Int,
     player: PlayerState,
     onBrowse: () -> Unit,
     onSectorTraining: () -> Unit,
@@ -136,6 +145,7 @@ fun HomeScreen(
     onReport: () -> Unit,
     onCurrency: () -> Unit,
     onGold: () -> Unit,
+    onLinker: () -> Unit,
     onEmitterCards: () -> Unit,
     onOfzCards: () -> Unit,
 ) {
@@ -214,6 +224,18 @@ fun HomeScreen(
                     tintContainer = colors.goldContainer,
                     best = goldBest.takeIf { it != NO_RESULT },
                     onClick = onGold,
+                )
+            }
+            item {
+                MenuCard(
+                    title = "Линкеры",
+                    description = "ОФЗ-ИН и ВЭБ-58: номинал растёт с инфляцией. " +
+                        "${linkerQuestions.size} вопросов",
+                    icon = AppIcons.TrendingUp,
+                    tint = colors.linker,
+                    tintContainer = colors.linkerContainer,
+                    best = linkerBest.takeIf { it != NO_RESULT },
+                    onClick = onLinker,
                 )
             }
             item {
@@ -1117,6 +1139,134 @@ fun GoldReferenceScreen(onBack: () -> Unit) {
                     bullets = topic.bullets,
                     tint = colors.gold,
                     container = colors.goldContainer,
+                )
+            }
+        }
+    }
+}
+
+// ————————————————————————————— Линкеры —————————————————————————————
+
+@Composable
+fun LinkerMenuScreen(
+    best: Int,
+    onBack: () -> Unit,
+    onReference: () -> Unit,
+    onStart: (mode: LinkerMode, category: String?, count: Int, label: String) -> Unit,
+) {
+    val colors = LocalAppColors.current
+    val total = linkerQuestions.size
+    SectionMenu(
+        title = "Линкеры",
+        intro = "Облигации с индексируемым номиналом: ОФЗ-ИН с привязкой к инфляции, " +
+            "ВЭБ-58 с привязкой к RUONIA — и как считать реальную доходность.",
+        best = best,
+        accent = colors.linker,
+        accentContainer = colors.linkerContainer,
+        onBack = onBack,
+        blocks = listOf(
+            "Сначала разобраться" to listOf(
+                MenuEntry(
+                    title = "Справочник по линкерам",
+                    description = "ОФЗ-ИН, ВЭБ-58, мировая практика, реальная доходность и налоги",
+                    icon = AppIcons.Document,
+                    onClick = onReference,
+                ),
+            ),
+            "Тесты" to listOf(
+                MenuEntry(
+                    title = "Все вопросы",
+                    description = "$total вопросов по всем темам",
+                    icon = AppIcons.CheckCircle,
+                ) { onStart(LinkerMode.BANK, null, total, "Линкеры: все вопросы") },
+                MenuEntry(
+                    title = "Быстрый тест",
+                    description = "$LINKER_QUICK_COUNT случайных вопросов",
+                    icon = AppIcons.Bolt,
+                ) { onStart(LinkerMode.BANK, null, LINKER_QUICK_COUNT, "Линкеры: быстрый тест") },
+                MenuEntry(
+                    title = "Вид линкера → индексация",
+                    description = "${linkerKinds.size} вида: ОФЗ-ИН, RUONIA-линкер, корпоративный, мировой",
+                    icon = AppIcons.TrendingUp,
+                ) { onStart(LinkerMode.KINDS, null, 0, "Линкеры: виды") },
+                MenuEntry(
+                    title = "Термин → смысл",
+                    description = "${linkerMechanisms.size} терминов: breakeven, лаг, реальная доходность",
+                    icon = AppIcons.Layers,
+                ) { onStart(LinkerMode.MECHANISMS, null, 0, "Линкеры: термины") },
+            ),
+        ),
+        categories = linkerCategorySizes(),
+        onCategory = { category, size ->
+            onStart(LinkerMode.BANK, category, size, "Линкеры: $category")
+        },
+    )
+}
+
+@Composable
+fun LinkerReferenceScreen(onBack: () -> Unit) {
+    val colors = LocalAppColors.current
+    AppScaffold("Линкеры", onBack = onBack) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = ScreenPadding,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item {
+                IntroText(
+                    "Состояние рынка — 2026 год. Линкер — облигация, у которой номинал растёт " +
+                        "вслед за индексом: инфляцией или ставкой денежного рынка.",
+                    best = NO_RESULT,
+                )
+            }
+            item { SectionHeader("Пример: ${veb58Case.title}") }
+            item {
+                ReferenceCard(
+                    title = veb58Case.title,
+                    caption = veb58Case.subtitle,
+                    summary = "Линкер к RUONIA: купон низкий, а доход инвестор получает " +
+                        "через прирост номинала вместе со ставкой денежного рынка.",
+                    tint = colors.linker,
+                    container = colors.linkerContainer,
+                    fields = veb58Case.fields,
+                    bullets = veb58Case.bullets,
+                )
+            }
+            item { SectionHeader("Виды линкеров") }
+            items(linkerKinds, key = { it.code }) { kind ->
+                ReferenceCard(
+                    badge = kind.code,
+                    title = kind.title,
+                    caption = kind.status,
+                    summary = kind.summary,
+                    tint = colors.linker,
+                    container = colors.linkerContainer,
+                    fields = listOf(
+                        "Индексируется" to kind.basis,
+                        "Купон" to kind.coupon,
+                        "Пример" to kind.example,
+                    ),
+                    bullets = kind.details,
+                )
+            }
+            item { SectionHeader("Термины и условия") }
+            items(linkerMechanisms, key = { it.name }) { mechanism ->
+                ReferenceCard(
+                    title = mechanism.name,
+                    summary = mechanism.meaning,
+                    bullets = listOf(mechanism.note),
+                    tint = colors.linker,
+                    container = colors.linkerContainer,
+                )
+            }
+            item { SectionHeader("Что нужно знать") }
+            items(linkerTopics, key = { it.title }) { topic ->
+                ReferenceCard(
+                    title = topic.title,
+                    summary = topic.summary,
+                    bullets = topic.bullets,
+                    tint = colors.linker,
+                    container = colors.linkerContainer,
                 )
             }
         }
