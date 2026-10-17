@@ -1,6 +1,10 @@
 package com.example.bondsflashcards.ui
 
-import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -8,12 +12,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,43 +32,37 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.example.bondsflashcards.data.CURRENCY_QUICK_COUNT
+import com.example.bondsflashcards.data.CurrencyMode
+import com.example.bondsflashcards.data.GOLD_QUICK_COUNT
+import com.example.bondsflashcards.data.GoldMode
 import com.example.bondsflashcards.data.MatchItem
 import com.example.bondsflashcards.data.Mistake
 import com.example.bondsflashcards.data.NO_RESULT
-import com.example.bondsflashcards.data.OfzMode
 import com.example.bondsflashcards.data.OFZ_QUICK_COUNT
-import com.example.bondsflashcards.data.PlayerLevel
+import com.example.bondsflashcards.data.OfzMode
 import com.example.bondsflashcards.data.PlayerState
 import com.example.bondsflashcards.data.Question
 import com.example.bondsflashcards.data.REPORT_QUICK_COUNT
@@ -70,120 +71,50 @@ import com.example.bondsflashcards.data.Sector
 import com.example.bondsflashcards.data.THEORY_QUICK_COUNT
 import com.example.bondsflashcards.data.VDO_QUICK_COUNT
 import com.example.bondsflashcards.data.VdoMode
+import com.example.bondsflashcards.data.currencyCategorySizes
+import com.example.bondsflashcards.data.currencyKinds
+import com.example.bondsflashcards.data.currencyMechanisms
+import com.example.bondsflashcards.data.currencyQuestions
+import com.example.bondsflashcards.data.currencyTopics
+import com.example.bondsflashcards.data.goldCategorySizes
+import com.example.bondsflashcards.data.goldInstruments
+import com.example.bondsflashcards.data.goldMechanisms
+import com.example.bondsflashcards.data.goldQuestions
+import com.example.bondsflashcards.data.goldTopics
 import com.example.bondsflashcards.data.levelTitle
-import com.example.bondsflashcards.data.xpForNextLevel
-import com.example.bondsflashcards.data.xpRules
-import com.example.bondsflashcards.data.xpToReachLevel
 import com.example.bondsflashcards.data.ofzCategorySizes
-import com.example.bondsflashcards.data.ofzKinds
 import com.example.bondsflashcards.data.ofzIssues
+import com.example.bondsflashcards.data.ofzKinds
 import com.example.bondsflashcards.data.ofzQuestions
 import com.example.bondsflashcards.data.ofzTenors
-import com.example.bondsflashcards.data.theoryQuestions
-import com.example.bondsflashcards.data.theoryTopicSizes
 import com.example.bondsflashcards.data.reportCategorySizes
 import com.example.bondsflashcards.data.reportQuestions
 import com.example.bondsflashcards.data.reportRatios
 import com.example.bondsflashcards.data.reportStandards
 import com.example.bondsflashcards.data.reportTerms
 import com.example.bondsflashcards.data.reportTopics
+import com.example.bondsflashcards.data.theoryQuestions
+import com.example.bondsflashcards.data.theoryTopicSizes
 import com.example.bondsflashcards.data.vdoCategorySizes
 import com.example.bondsflashcards.data.vdoMechanisms
 import com.example.bondsflashcards.data.vdoQuestions
 import com.example.bondsflashcards.data.vdoRatings
 import com.example.bondsflashcards.data.vdoTopics
+import com.example.bondsflashcards.data.xpRules
+import com.example.bondsflashcards.data.xpToReachLevel
+import com.example.bondsflashcards.ui.icons.AppIcons
+import com.example.bondsflashcards.ui.theme.LocalAppColors
+import com.example.bondsflashcards.ui.theme.heroBrush
 import kotlinx.coroutines.delay
-
-private val CorrectGreen = Color(0xFF2E7D32)
-private val CorrectGreenBg = Color(0xFFE8F5E9)
-private val WrongRed = Color(0xFFC62828)
-private val WrongRedBg = Color(0xFFFFEBEE)
 
 /** Сколько держится подсветка ответа во флеш-карточках перед автопереходом. */
 private const val CARD_REVEAL_CORRECT_MS = 1200L
 private const val CARD_REVEAL_WRONG_MS = 2600L
 
-/** Уровень и опыт, доступные любой шапке: значок слева виден на всех экранах. */
-val LocalPlayerLevel = compositionLocalOf<PlayerLevel?> { null }
-val LocalOnLevelClick = staticCompositionLocalOf<() -> Unit> { {} }
+/** Единый вертикальный ритм списков. */
+private val ScreenPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp)
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun AppBar(
-    title: String,
-    onBack: (() -> Unit)? = null,
-) {
-    val level = LocalPlayerLevel.current
-    val onLevelClick = LocalOnLevelClick.current
-    CenterAlignedTopAppBar(
-        title = {
-            Text(title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        },
-        navigationIcon = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (onBack != null) {
-                    IconButton(onClick = onBack) { Text("←", fontSize = 24.sp) }
-                }
-                if (level != null) {
-                    LevelBadge(level, onLevelClick)
-                }
-            }
-        }
-    )
-}
-
-/** Значок уровня в левом верхнем углу: номер уровня и полоса опыта. */
-@Composable
-private fun LevelBadge(level: PlayerLevel, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .padding(start = 8.dp, end = 4.dp)
-            .clip(RoundedCornerShape(50))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(26.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                level.level.toString(),
-                color = MaterialTheme.colorScheme.onPrimary,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
-        Spacer(Modifier.width(6.dp))
-        Column {
-            LinearProgressIndicator(
-                progress = { level.progress },
-                modifier = Modifier.width(46.dp).height(5.dp)
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                "${level.xp} XP",
-                fontSize = 9.sp,
-                maxLines = 1,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-fun AppScaffold(title: String, onBack: (() -> Unit)? = null, content: @Composable (PaddingValues) -> Unit) {
-    // Системный жест «назад» и кнопка «назад» ведут туда же, куда стрелка в шапке.
-    if (onBack != null) {
-        BackHandler(onBack = onBack)
-    }
-    Scaffold(topBar = { AppBar(title, onBack) }) { padding ->
-        content(padding)
-    }
-}
+// ————————————————————————————— Главный экран —————————————————————————————
 
 @Composable
 fun HomeScreen(
@@ -194,134 +125,229 @@ fun HomeScreen(
     ofzBest: Int,
     vdoBest: Int,
     reportBest: Int,
+    currencyBest: Int,
+    goldBest: Int,
+    player: PlayerState,
     onBrowse: () -> Unit,
     onSectorTraining: () -> Unit,
     onTheory: () -> Unit,
     onOfz: () -> Unit,
     onVdo: () -> Unit,
     onReport: () -> Unit,
+    onCurrency: () -> Unit,
+    onGold: () -> Unit,
     onEmitterCards: () -> Unit,
     onOfzCards: () -> Unit,
 ) {
+    val colors = LocalAppColors.current
     AppScaffold(title = "Эмитенты и секторы") { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = ScreenPadding,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                val percent = if (totalCount == 0) 0 else learnedCount * 100 / totalCount
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "$sectorCount ${plural(sectorCount, "сектор", "сектора", "секторов")} · " +
-                            "$totalCount ${plural(totalCount, "позиция", "позиции", "позиций")}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            "Прогресс обучения: $percent%",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                "$learnedCount / $totalCount",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            LinearProgressIndicator(
-                                progress = {
-                                    if (totalCount == 0) 0f else learnedCount.toFloat() / totalCount
-                                },
-                                modifier = Modifier.width(80.dp).height(6.dp)
-                            )
-                        }
-                    }
-                }
+                HeroCard(
+                    learned = learnedCount,
+                    total = totalCount,
+                    sectors = sectorCount,
+                    player = player,
+                )
             }
+
             item { SectionHeader("Обучение") }
             item {
                 MenuCard(
-                    title = "Эмитенты, секторы, ОФЗ и отчётность",
-                    description = "Все сектора, эмитенты, выпуски ОФЗ, формы и показатели МСФО и РСБУ",
-                    onClick = onBrowse
+                    title = "Все сектора и эмитенты",
+                    description = "Справочник: эмитенты, выпуски ОФЗ, формы МСФО и РСБУ",
+                    icon = AppIcons.Grid,
+                    tint = colors.sector,
+                    tintContainer = colors.sectorContainer,
+                    onClick = onBrowse,
                 )
             }
+
             item { SectionHeader("Тренировки") }
             item {
                 MenuCard(
                     title = "ОФЗ",
-                    description = "Все виды: фиксы, флоатеры, линкеры, амортизация, юаневые. " +
-                        "Справочник, ${ofzQuestions.size} вопросов, коды, тикеры и карточки выпусков",
-                    onClick = onOfz
+                    description = "Фиксы, флоатеры, линкеры, амортизация, юаневые. " +
+                        "${ofzQuestions.size} вопросов, коды и тикеры",
+                    icon = AppIcons.Document,
+                    tint = colors.ofz,
+                    tintContainer = colors.ofzContainer,
+                    best = ofzBest.takeIf { it != NO_RESULT },
+                    onClick = onOfz,
                 )
-            }
-            if (ofzBest != NO_RESULT) {
-                item { BestLine("ОФЗ", ofzBest) }
             }
             item {
                 MenuCard(
                     title = "ВДО",
-                    description = "Высокодоходные облигации: рейтинги, структура, защита, риски, доступ. " +
-                        "Справочник, ${vdoQuestions.size} вопросов, тренажёры по рейтингам",
-                    onClick = onVdo
+                    description = "Высокодоходные облигации: рейтинги, структура, защита, риски. " +
+                        "${vdoQuestions.size} вопросов",
+                    icon = AppIcons.Shield,
+                    tint = colors.vdo,
+                    tintContainer = colors.vdoContainer,
+                    best = vdoBest.takeIf { it != NO_RESULT },
+                    onClick = onVdo,
                 )
             }
-            if (vdoBest != NO_RESULT) {
-                item { BestLine("ВДО", vdoBest) }
+            item {
+                MenuCard(
+                    title = "Валютные облигации",
+                    description = "Замещающие, юаневые и юаневые ОФЗ. " +
+                        "${currencyQuestions.size} вопросов о курсе и расчётах",
+                    icon = AppIcons.Globe,
+                    tint = colors.currency,
+                    tintContainer = colors.currencyContainer,
+                    best = currencyBest.takeIf { it != NO_RESULT },
+                    onClick = onCurrency,
+                )
+            }
+            item {
+                MenuCard(
+                    title = "Золотые облигации",
+                    description = "Номинал в граммах, купон и цена металла. " +
+                        "${goldQuestions.size} вопросов",
+                    icon = AppIcons.Ingots,
+                    tint = colors.gold,
+                    tintContainer = colors.goldContainer,
+                    best = goldBest.takeIf { it != NO_RESULT },
+                    onClick = onGold,
+                )
             }
             item {
                 MenuCard(
                     title = "МСФО и РСБУ",
-                    description = "Отчётность серьёзно: формы и стандарты, различия, ФСБУ, коэффициенты, " +
-                        "EBITDA, красные флаги. Справочник, ${reportQuestions.size} вопросов и тренажёры",
-                    onClick = onReport
+                    description = "Формы, стандарты, коэффициенты, EBITDA, красные флаги. " +
+                        "${reportQuestions.size} вопросов",
+                    icon = AppIcons.Chart,
+                    tint = colors.report,
+                    tintContainer = colors.reportContainer,
+                    best = reportBest.takeIf { it != NO_RESULT },
+                    onClick = onReport,
                 )
-            }
-            if (reportBest != NO_RESULT) {
-                item { BestLine("отчётности", reportBest) }
             }
             item {
                 MenuCard(
                     title = "Эмитенты по секторам",
-                    description = "Викторины «эмитент → сектор» и «сектор → эмитент», сопоставление. " +
-                        "В наборе ${totalCount} позиций, включая выпуски ОФЗ",
-                    onClick = onSectorTraining
+                    description = "Викторины и сопоставление пар",
+                    icon = AppIcons.Grid,
+                    tint = colors.sector,
+                    tintContainer = colors.sectorContainer,
+                    onClick = onSectorTraining,
                 )
             }
+
             item { SectionHeader("Проверка теории") }
             item {
                 MenuCard(
                     title = "Теория облигаций",
-                    description = "${theoryQuestions.size} вопросов: дюрация, доходность к погашению, " +
-                        "ОФЗ, линкеры, золотые облигации, налоги, оферты и другое",
-                    onClick = onTheory
+                    description = "Дюрация, доходность, налоги, оферты",
+                    icon = AppIcons.Book,
+                    tint = colors.theory,
+                    tintContainer = colors.theoryContainer,
+                    best = theoryBest.takeIf { it != NO_RESULT },
+                    onClick = onTheory,
                 )
             }
-            if (theoryBest != NO_RESULT) {
-                item { BestLine("теории", theoryBest) }
-            }
+
             item { SectionHeader("Флеш-карты") }
             item {
-                MenuCard(
-                    title = "Эмитенты",
-                    description = "Одно нажатие — и ответ: эмитент → сектор",
-                    onClick = onEmitterCards
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    FlashCardEntry(
+                        title = "Эмитенты",
+                        subtitle = "эмитент → сектор",
+                        icon = AppIcons.Layers,
+                        tint = colors.cards,
+                        container = colors.cardsContainer,
+                        onClick = onEmitterCards,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    )
+                    FlashCardEntry(
+                        title = "ОФЗ",
+                        subtitle = "выпуск → вид",
+                        icon = AppIcons.Layers,
+                        tint = colors.ofz,
+                        container = colors.ofzContainer,
+                        onClick = onOfzCards,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    )
+                }
             }
-            item {
-                MenuCard(
-                    title = "ОФЗ",
-                    description = "Одно нажатие — и ответ: выпуск → вид ОФЗ (ПД, ПК, ИН, АД, юаневые)",
-                    onClick = onOfzCards
+        }
+    }
+}
+
+/** Верхняя карточка: сколько выучено, кольцо процента и серия дней. */
+@Composable
+private fun HeroCard(learned: Int, total: Int, sectors: Int, player: PlayerState) {
+    val colors = LocalAppColors.current
+    val percent = if (total == 0) 0 else learned * 100 / total
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(colors.heroBrush)
+            .padding(18.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "Выучено",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White.copy(alpha = 0.82f)
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "$learned из $total",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    "$sectors ${plural(sectors, "сектор", "сектора", "секторов")} · " +
+                        "$total ${plural(total, "позиция", "позиции", "позиций")}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.78f)
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (player.streakDays > 0) {
+                        InfoChip(
+                            text = "Серия ${player.streakDays} ${plural(player.streakDays, "день", "дня", "дней")}",
+                            container = Color.White.copy(alpha = 0.16f),
+                            content = Color.White,
+                            icon = AppIcons.Bolt,
+                            iconSize = 12.dp,
+                        )
+                    }
+                    InfoChip(
+                        text = "+${player.todayXp} XP сегодня",
+                        container = Color.White.copy(alpha = 0.16f),
+                        content = Color.White,
+                        icon = AppIcons.Star,
+                        iconSize = 11.dp,
+                    )
+                }
+            }
+            Spacer(Modifier.width(14.dp))
+            ProgressRing(
+                progress = percent / 100f,
+                modifier = Modifier.size(88.dp),
+                strokeWidth = 9.dp,
+                color = Color.White,
+                trackColor = Color.White.copy(alpha = 0.24f),
+            ) {
+                Text(
+                    "$percent%",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
                 )
             }
         }
@@ -329,51 +355,90 @@ fun HomeScreen(
 }
 
 @Composable
+private fun FlashCardEntry(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    tint: Color,
+    container: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    PressableCard(
+        onClick = onClick,
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.surfaceContainerHigh),
+        contentPadding = 14.dp,
+    ) {
+        IconBadge(icon = icon, tint = tint, container = container, size = 36.dp, iconSize = 18.dp)
+        Spacer(Modifier.height(12.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        Spacer(Modifier.height(2.dp))
+        Text(
+            subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+// ————————————————————————————— Меню теории —————————————————————————————
+
+@Composable
 fun TheoryMenuScreen(
     best: Int,
     onBack: () -> Unit,
     onStart: (topic: String?, count: Int, label: String) -> Unit,
 ) {
+    val colors = LocalAppColors.current
     val total = theoryQuestions.size
     AppScaffold("Проверка теории", onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = ScreenPadding,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                Text(
-                    "Теория облигаций: дюрация, доходность к погашению, ОФЗ, линкеры, " +
-                        "золотые облигации, кредитный риск, налоги",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                IntroText(
+                    "Дюрация, доходность к погашению, ОФЗ, линкеры, золотые облигации, " +
+                        "кредитный риск и налоги — без формул ради формул.",
+                    best = best,
                 )
             }
-            if (best != NO_RESULT) {
-                item {
-                    Text(
-                        "Лучший результат: $best%",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-            item { MenuCard("Все вопросы", "$total вопросов, случайный порядок", { onStart(null, total, "Теория: все вопросы") }) }
             item {
                 MenuCard(
-                    "Быстрый тест",
-                    "$THEORY_QUICK_COUNT случайных вопросов из всех тем",
-                    { onStart(null, THEORY_QUICK_COUNT, "Теория: быстрый тест") }
+                    title = "Все вопросы",
+                    description = "$total вопросов в случайном порядке",
+                    icon = AppIcons.CheckCircle,
+                    tint = colors.theory,
+                    tintContainer = colors.theoryContainer,
+                    onClick = { onStart(null, total, "Теория: все вопросы") },
+                )
+            }
+            item {
+                MenuCard(
+                    title = "Быстрый тест",
+                    description = "$THEORY_QUICK_COUNT случайных вопросов из всех тем",
+                    icon = AppIcons.Bolt,
+                    tint = colors.theory,
+                    tintContainer = colors.theoryContainer,
+                    onClick = { onStart(null, THEORY_QUICK_COUNT, "Теория: быстрый тест") },
                 )
             }
             item { SectionHeader("По темам") }
-            items(theoryTopicSizes(), key = { it.first }) { (topic, size) ->
-                MenuCard(topic, "$size вопросов", { onStart(topic, size, "Теория: $topic") })
+            item {
+                GroupedRowsCard(
+                    items = theoryTopicSizes().map { (topic, size) ->
+                        GroupedItem(topic, "$size вопр.") { onStart(topic, size, "Теория: $topic") }
+                    },
+                )
             }
         }
     }
 }
+
+// ————————————————————————————— Меню ОФЗ —————————————————————————————
 
 @Composable
 fun OfzMenuScreen(
@@ -383,186 +448,150 @@ fun OfzMenuScreen(
     onCards: () -> Unit,
     onStart: (mode: OfzMode, category: String?, count: Int, label: String) -> Unit,
 ) {
+    val colors = LocalAppColors.current
     val total = ofzQuestions.size
     AppScaffold("Тренировка по ОФЗ", onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = ScreenPadding,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                Text(
-                    "Все виды ОФЗ: фиксы (ПД), флоатеры (ПК), линкеры (ИН), амортизация (АД), " +
-                        "исторические ОФЗ-ФД и ОФЗ-н, юаневые выпуски — плюс короткие, средние и длинные",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                IntroText(
+                    "Фиксы (ПД), флоатеры (ПК), линкеры (ИН), амортизация (АД), исторические ФД " +
+                        "и юаневые выпуски — плюс деление на короткие, средние и длинные.",
+                    best = best,
                 )
-            }
-            if (best != NO_RESULT) {
-                item {
-                    Text(
-                        "Лучший результат: $best%",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
             }
             item { SectionHeader("Сначала разобраться") }
             item {
                 MenuCard(
-                    "Справочник видов ОФЗ",
-                    "ПД, ПК, ИН, АД, ФД, ОФЗ-н, юаневые + срочность и реальные выпуски",
-                    onReference
+                    title = "Справочник видов ОФЗ",
+                    description = "ПД, ПК, ИН, АД, ФД, ОФЗ-н, юаневые + срочность и реальные выпуски",
+                    icon = AppIcons.Document,
+                    tint = colors.ofz,
+                    tintContainer = colors.ofzContainer,
+                    onClick = onReference,
                 )
             }
             item { SectionHeader("Тесты") }
-            item { MenuCard("Все вопросы по ОФЗ", "$total вопросов по всем темам", { onStart(OfzMode.BANK, null, total, "ОФЗ: все вопросы") }) }
             item {
                 MenuCard(
-                    "Быстрый тест по ОФЗ",
-                    "$OFZ_QUICK_COUNT случайных вопросов",
-                    { onStart(OfzMode.BANK, null, OFZ_QUICK_COUNT, "ОФЗ: быстрый тест") }
+                    title = "Все вопросы по ОФЗ",
+                    description = "$total вопросов по всем темам",
+                    icon = AppIcons.CheckCircle,
+                    tint = colors.ofz,
+                    tintContainer = colors.ofzContainer,
+                    onClick = { onStart(OfzMode.BANK, null, total, "ОФЗ: все вопросы") },
                 )
             }
             item {
                 MenuCard(
-                    "Код → расшифровка",
-                    "ОФЗ-ПД, ОФЗ-ПК, ОФЗ-ИН… — что означает каждый код",
-                    { onStart(OfzMode.CODES, null, 0, "ОФЗ: расшифровка кодов") }
+                    title = "Быстрый тест",
+                    description = "$OFZ_QUICK_COUNT случайных вопросов",
+                    icon = AppIcons.Bolt,
+                    tint = colors.ofz,
+                    tintContainer = colors.ofzContainer,
+                    onClick = { onStart(OfzMode.BANK, null, OFZ_QUICK_COUNT, "ОФЗ: быстрый тест") },
                 )
             }
             item {
                 MenuCard(
-                    "Тикер → вид ОФЗ",
-                    "${ofzIssues.size} выпусков в обращении: 26248, 29016, 52002, 46020…",
-                    { onStart(OfzMode.TICKERS, null, 0, "ОФЗ: тикер → вид") }
+                    title = "Код → расшифровка",
+                    description = "ОФЗ-ПД, ОФЗ-ПК, ОФЗ-ИН… — что означает каждый код",
+                    icon = AppIcons.Document,
+                    tint = colors.ofz,
+                    tintContainer = colors.ofzContainer,
+                    onClick = { onStart(OfzMode.CODES, null, 0, "ОФЗ: расшифровка кодов") },
+                )
+            }
+            item {
+                MenuCard(
+                    title = "Тикер → вид ОФЗ",
+                    description = "${ofzIssues.size} выпусков в обращении: 26248, 29016, 52002, 46020…",
+                    icon = AppIcons.Chart,
+                    tint = colors.ofz,
+                    tintContainer = colors.ofzContainer,
+                    onClick = { onStart(OfzMode.TICKERS, null, 0, "ОФЗ: тикер → вид") },
                 )
             }
             item { SectionHeader("Флеш-карты") }
             item {
                 MenuCard(
-                    "Выпуск → вид ОФЗ",
-                    "12 случайных выпусков: одно нажатие — и ответ",
-                    onCards
+                    title = "Выпуск → вид ОФЗ",
+                    description = "12 случайных выпусков: одно нажатие — и ответ",
+                    icon = AppIcons.Layers,
+                    tint = colors.cards,
+                    tintContainer = colors.cardsContainer,
+                    onClick = onCards,
                 )
             }
             item { SectionHeader("По темам") }
-            items(ofzCategorySizes(), key = { it.first }) { (category, size) ->
-                MenuCard(category, "$size вопросов", { onStart(OfzMode.BANK, category, size, "ОФЗ: $category") })
+            item {
+                GroupedRowsCard(
+                    items = ofzCategorySizes().map { (category, size) ->
+                        GroupedItem(category, "$size вопр.") {
+                            onStart(OfzMode.BANK, category, size, "ОФЗ: $category")
+                        }
+                    },
+                )
             }
         }
     }
 }
 
+// ————————————————————————————— Справочник ОФЗ —————————————————————————————
+
 @Composable
 fun OfzReferenceScreen(onBack: () -> Unit) {
+    val colors = LocalAppColors.current
     AppScaffold("Виды ОФЗ", onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = ScreenPadding,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                Text(
-                    "Данные Мосбиржи на октябрь 2026 года. Купон, номинал и дюрация — то, чем виды ОФЗ " +
-                        "отличаются друг от друга.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                IntroText(
+                    "Данные Мосбиржи на октябрь 2026 года. Купон, номинал и дюрация — то, чем " +
+                        "виды ОФЗ отличаются друг от друга.",
+                    best = NO_RESULT,
                 )
             }
             item { SectionHeader("Виды ОФЗ") }
             items(ofzKinds, key = { it.code }) { kind ->
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                    )
-                ) {
-                    Column(Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                kind.code,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                kind.status,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Spacer(Modifier.height(2.dp))
-                        Text(kind.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(8.dp))
-                        Text(kind.summary, style = MaterialTheme.typography.bodyMedium)
-                        Spacer(Modifier.height(8.dp))
-                        KindField("Тикеры", kind.ticker)
-                        KindField("Купон", kind.coupon)
-                        KindField("Номинал", kind.nominal)
-                        KindField("Дюрация", kind.duration)
-                        Spacer(Modifier.height(8.dp))
-                        kind.details.forEach { detail ->
-                            Text(
-                                "• $detail",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(bottom = 2.dp)
-                            )
-                        }
-                    }
-                }
+                ReferenceCard(
+                    badge = kind.code,
+                    title = kind.title,
+                    caption = kind.status,
+                    summary = kind.summary,
+                    tint = colors.ofz,
+                    container = colors.ofzContainer,
+                    fields = listOf(
+                        "Тикеры" to kind.ticker,
+                        "Купон" to kind.coupon,
+                        "Номинал" to kind.nominal,
+                        "Дюрация" to kind.duration,
+                    ),
+                    bullets = kind.details,
+                )
             }
-            item { SectionHeader("Срочность: короткие, средние, длинные") }
+            item { SectionHeader("Срочность") }
             items(ofzTenors, key = { it.title }) { tenor ->
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                    )
-                ) {
-                    Column(Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                tenor.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                tenor.range,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        Text(tenor.examples, style = MaterialTheme.typography.bodySmall)
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            tenor.comment,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+                ReferenceCard(
+                    title = tenor.title,
+                    caption = tenor.range,
+                    summary = tenor.examples,
+                    tint = colors.ofz,
+                    container = colors.ofzContainer,
+                    bullets = listOf(tenor.comment),
+                )
             }
         }
     }
 }
 
-@Composable
-private fun KindField(label: String, value: String) {
-    Text(
-        text = buildAnnotatedString {
-            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append("$label: ") }
-            withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) { append(value) }
-        },
-        style = MaterialTheme.typography.bodySmall,
-        modifier = Modifier.padding(bottom = 2.dp)
-    )
-}
+// ————————————————————————————— Меню ВДО —————————————————————————————
 
 @Composable
 fun VdoMenuScreen(
@@ -571,101 +600,141 @@ fun VdoMenuScreen(
     onReference: () -> Unit,
     onStart: (mode: VdoMode, category: String?, count: Int, label: String) -> Unit,
 ) {
+    val colors = LocalAppColors.current
     val total = vdoQuestions.size
     AppScaffold("Тренировка по ВДО", onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = ScreenPadding,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                Text(
-                    "ВДО — высокодоходные облигации: рейтинги от ruBBB- и ниже, структура выпуска, " +
-                        "защита инвестора, красные флаги, доступ и налоги",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                IntroText(
+                    "Высокодоходные облигации: рейтинги от ruBBB- и ниже, структура выпуска, " +
+                        "защита инвестора, красные флаги, доступ и налоги.",
+                    best = best,
                 )
-            }
-            if (best != NO_RESULT) {
-                item {
-                    Text(
-                        "Лучший результат: $best%",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
             }
             item { SectionHeader("Сначала разобраться") }
             item {
                 MenuCard(
-                    "Справочник по ВДО",
-                    "Определение, критерии, индексы, рейтинги, структура, риски, налоги и чек-лист",
-                    onReference
+                    title = "Справочник по ВДО",
+                    description = "Определение, критерии, индексы, рейтинги, структура, риски и чек-лист",
+                    icon = AppIcons.Document,
+                    tint = colors.vdo,
+                    tintContainer = colors.vdoContainer,
+                    onClick = onReference,
                 )
             }
             item { SectionHeader("Тесты") }
-            item { MenuCard("Все вопросы по ВДО", "$total вопросов по всем темам", { onStart(VdoMode.BANK, null, total, "ВДО: все вопросы") }) }
             item {
                 MenuCard(
-                    "Быстрый тест по ВДО",
-                    "$VDO_QUICK_COUNT случайных вопросов",
-                    { onStart(VdoMode.BANK, null, VDO_QUICK_COUNT, "ВДО: быстрый тест") }
+                    title = "Все вопросы по ВДО",
+                    description = "$total вопросов по всем темам",
+                    icon = AppIcons.CheckCircle,
+                    tint = colors.vdo,
+                    tintContainer = colors.vdoContainer,
+                    onClick = { onStart(VdoMode.BANK, null, total, "ВДО: все вопросы") },
                 )
             }
             item {
                 MenuCard(
-                    "Рейтинг → категория",
-                    "ruBBB-, ruBB+, ruB-, ruCCC, ruD — тренажёр по национальной шкале",
-                    { onStart(VdoMode.RATINGS, null, 0, "ВДО: рейтинг → категория") }
+                    title = "Быстрый тест",
+                    description = "$VDO_QUICK_COUNT случайных вопросов",
+                    icon = AppIcons.Bolt,
+                    tint = colors.vdo,
+                    tintContainer = colors.vdoContainer,
+                    onClick = { onStart(VdoMode.BANK, null, VDO_QUICK_COUNT, "ВДО: быстрый тест") },
                 )
             }
             item {
                 MenuCard(
-                    "Условие выпуска → смысл",
-                    "${vdoMechanisms.size} элементов структуры: оферты, ковенанты, поручительство, залог, амортизация",
-                    { onStart(VdoMode.MECHANISMS, null, 0, "ВДО: условие → смысл") }
+                    title = "Рейтинг → категория",
+                    description = "ruBBB-, ruBB+, ruB-, ruCCC, ruD — тренажёр по национальной шкале",
+                    icon = AppIcons.Chart,
+                    tint = colors.vdo,
+                    tintContainer = colors.vdoContainer,
+                    onClick = { onStart(VdoMode.RATINGS, null, 0, "ВДО: рейтинг → категория") },
+                )
+            }
+            item {
+                MenuCard(
+                    title = "Условие выпуска → смысл",
+                    description = "${vdoMechanisms.size} элементов структуры: оферты, ковенанты, " +
+                        "поручительство, залог, амортизация",
+                    icon = AppIcons.Shield,
+                    tint = colors.vdo,
+                    tintContainer = colors.vdoContainer,
+                    onClick = { onStart(VdoMode.MECHANISMS, null, 0, "ВДО: условие → смысл") },
                 )
             }
             item { SectionHeader("По темам") }
-            items(vdoCategorySizes(), key = { it.first }) { (category, size) ->
-                MenuCard(category, "$size вопросов", { onStart(VdoMode.BANK, category, size, "ВДО: $category") })
+            item {
+                GroupedRowsCard(
+                    items = vdoCategorySizes().map { (category, size) ->
+                        GroupedItem(category, "$size вопр.") {
+                            onStart(VdoMode.BANK, category, size, "ВДО: $category")
+                        }
+                    },
+                )
             }
         }
     }
 }
 
+// ————————————————————————————— Справочник ВДО —————————————————————————————
+
 @Composable
 fun VdoReferenceScreen(onBack: () -> Unit) {
+    val colors = LocalAppColors.current
     AppScaffold("Справочник по ВДО", onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = ScreenPadding,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                Text(
+                IntroText(
                     "Данные рынка — 2026 год. ВДО — сегмент повышенного кредитного риска: " +
                         "доходность здесь платят за риск, а не за надёжность.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    best = NO_RESULT,
                 )
             }
             item { SectionHeader("Что нужно знать") }
             items(vdoTopics, key = { it.title }) { topic ->
-                InfoCard(topic.title, topic.summary, topic.bullets)
+                ReferenceCard(
+                    title = topic.title,
+                    summary = topic.summary,
+                    bullets = topic.bullets,
+                    tint = colors.vdo,
+                    container = colors.vdoContainer,
+                )
             }
             item { SectionHeader("Национальная шкала рейтингов") }
             items(vdoRatings, key = { it.code }) { rating ->
-                InfoCard(rating.code, rating.category, listOf(rating.meaning))
+                ReferenceCard(
+                    badge = rating.code,
+                    title = rating.category,
+                    summary = rating.meaning,
+                    tint = colors.vdo,
+                    container = colors.vdoContainer,
+                )
             }
             item { SectionHeader("Структура выпуска и защита") }
-            items(vdoMechanisms, key = { it.name }) { item ->
-                InfoCard(item.name, item.meaning, listOf(item.note))
+            items(vdoMechanisms, key = { it.name }) { mechanism ->
+                ReferenceCard(
+                    title = mechanism.name,
+                    summary = mechanism.meaning,
+                    bullets = listOf(mechanism.note),
+                    tint = colors.vdo,
+                    container = colors.vdoContainer,
+                )
             }
         }
     }
 }
+
+// ————————————————————————————— Меню отчётности —————————————————————————————
 
 @Composable
 fun ReportMenuScreen(
@@ -674,183 +743,486 @@ fun ReportMenuScreen(
     onReference: () -> Unit,
     onStart: (mode: ReportMode, category: String?, count: Int, label: String) -> Unit,
 ) {
+    val colors = LocalAppColors.current
     val total = reportQuestions.size
     AppScaffold("МСФО и РСБУ", onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = ScreenPadding,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                Text(
+                IntroText(
                     "Отчётность для кредитного анализа: формы и стандарты МСФО, РСБУ и ФСБУ, " +
-                        "различия между ними, коэффициенты, EBITDA и красные флаги",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                        "различия между ними, коэффициенты, EBITDA и красные флаги.",
+                    best = best,
                 )
-            }
-            if (best != NO_RESULT) {
-                item {
-                    Text(
-                        "Лучший результат: $best%",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
             }
             item { SectionHeader("Сначала разобраться") }
             item {
                 MenuCard(
-                    "Справочник по отчётности",
-                    "12 разделов: состав отчётности, различия МСФО и РСБУ, ФСБУ, метрики, EBITDA, красные флаги",
-                    onReference
+                    title = "Справочник по отчётности",
+                    description = "12 разделов: состав отчётности, различия МСФО и РСБУ, ФСБУ, " +
+                        "метрики, EBITDA, красные флаги",
+                    icon = AppIcons.Document,
+                    tint = colors.report,
+                    tintContainer = colors.reportContainer,
+                    onClick = onReference,
                 )
             }
             item { SectionHeader("Тесты") }
-            item { MenuCard("Все вопросы по отчётности", "$total вопросов по всем темам", { onStart(ReportMode.BANK, null, total, "Отчётность: все вопросы") }) }
             item {
                 MenuCard(
-                    "Быстрый тест",
-                    "$REPORT_QUICK_COUNT случайных вопросов",
-                    { onStart(ReportMode.BANK, null, REPORT_QUICK_COUNT, "Отчётность: быстрый тест") }
+                    title = "Все вопросы по отчётности",
+                    description = "$total вопросов по всем темам",
+                    icon = AppIcons.CheckCircle,
+                    tint = colors.report,
+                    tintContainer = colors.reportContainer,
+                    onClick = { onStart(ReportMode.BANK, null, total, "Отчётность: все вопросы") },
                 )
             }
             item {
                 MenuCard(
-                    "Термин → смысл",
-                    "${reportTerms.size} терминов: EBITDA, чистый долг, CFO, FCF, оборотный капитал…",
-                    { onStart(ReportMode.TERMS, null, 0, "Отчётность: термин → смысл") }
+                    title = "Быстрый тест",
+                    description = "$REPORT_QUICK_COUNT случайных вопросов",
+                    icon = AppIcons.Bolt,
+                    tint = colors.report,
+                    tintContainer = colors.reportContainer,
+                    onClick = { onStart(ReportMode.BANK, null, REPORT_QUICK_COUNT, "Отчётность: быстрый тест") },
                 )
             }
             item {
                 MenuCard(
-                    "Коэффициент → формула",
-                    "${reportRatios.size} коэффициентов: долговая нагрузка, покрытие, ликвидность",
-                    { onStart(ReportMode.RATIOS, null, 0, "Отчётность: коэффициент → формула") }
+                    title = "Термин → смысл",
+                    description = "${reportTerms.size} терминов: EBITDA, чистый долг, CFO, FCF, " +
+                        "оборотный капитал…",
+                    icon = AppIcons.Book,
+                    tint = colors.report,
+                    tintContainer = colors.reportContainer,
+                    onClick = { onStart(ReportMode.TERMS, null, 0, "Отчётность: термин → смысл") },
                 )
             }
             item {
                 MenuCard(
-                    "Стандарт → о чём",
-                    "${reportStandards.size} стандартов: IAS, IFRS, ФСБУ и ПБУ",
-                    { onStart(ReportMode.STANDARDS, null, 0, "Отчётность: стандарт → о чём") }
+                    title = "Коэффициент → формула",
+                    description = "${reportRatios.size} коэффициентов: долговая нагрузка, покрытие, " +
+                        "ликвидность",
+                    icon = AppIcons.Chart,
+                    tint = colors.report,
+                    tintContainer = colors.reportContainer,
+                    onClick = { onStart(ReportMode.RATIOS, null, 0, "Отчётность: коэффициент → формула") },
+                )
+            }
+            item {
+                MenuCard(
+                    title = "Стандарт → о чём",
+                    description = "${reportStandards.size} стандартов: IAS, IFRS, ФСБУ и ПБУ",
+                    icon = AppIcons.Document,
+                    tint = colors.report,
+                    tintContainer = colors.reportContainer,
+                    onClick = { onStart(ReportMode.STANDARDS, null, 0, "Отчётность: стандарт → о чём") },
                 )
             }
             item { SectionHeader("По темам") }
-            items(reportCategorySizes(), key = { it.first }) { (category, size) ->
-                MenuCard(category, "$size вопросов", { onStart(ReportMode.BANK, category, size, "Отчётность: $category") })
+            item {
+                GroupedRowsCard(
+                    items = reportCategorySizes().map { (category, size) ->
+                        GroupedItem(category, "$size вопр.") {
+                            onStart(ReportMode.BANK, category, size, "Отчётность: $category")
+                        }
+                    },
+                )
             }
         }
     }
 }
 
+// ————————————————————————————— Справочник отчётности —————————————————————————————
+
 @Composable
 fun ReportReferenceScreen(onBack: () -> Unit) {
+    val colors = LocalAppColors.current
     AppScaffold("Справочник: МСФО и РСБУ", onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = ScreenPadding,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                Text(
-                    "Разбор для инвестора в облигации: как читать отчётность эмитента и где искать риск. " +
-                        "Данные о стандартах и формах — по состоянию на 2026 год.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                IntroText(
+                    "Как читать отчётность эмитента и где искать риск. Данные о стандартах и " +
+                        "формах — по состоянию на 2026 год.",
+                    best = NO_RESULT,
                 )
             }
             item { SectionHeader("Разделы") }
             items(reportTopics, key = { it.title }) { topic ->
-                InfoCard(topic.title, topic.summary, topic.bullets)
+                ReferenceCard(
+                    title = topic.title,
+                    summary = topic.summary,
+                    bullets = topic.bullets,
+                    tint = colors.report,
+                    container = colors.reportContainer,
+                )
             }
             item { SectionHeader("Термины") }
             items(reportTerms, key = { it.term }) { term ->
-                InfoCard(term.term, term.meaning, listOf(term.note))
+                ReferenceCard(
+                    badge = term.term,
+                    summary = term.meaning,
+                    bullets = listOf(term.note),
+                    tint = colors.report,
+                    container = colors.reportContainer,
+                )
             }
             item { SectionHeader("Показатели и формулы") }
             items(reportRatios, key = { it.name }) { ratio ->
-                InfoCard(ratio.name, ratio.formula, listOf(ratio.note))
+                ReferenceCard(
+                    title = ratio.name,
+                    summary = ratio.formula,
+                    bullets = listOf(ratio.note),
+                    tint = colors.report,
+                    container = colors.reportContainer,
+                )
             }
             item { SectionHeader("Стандарты: шпаргалка") }
             items(reportStandards, key = { it.code }) { standard ->
-                InfoCard("${standard.code} — ${standard.topic}", standard.note, emptyList())
+                ReferenceCard(
+                    badge = standard.code,
+                    summary = "${standard.topic}. ${standard.note}",
+                    tint = colors.report,
+                    container = colors.reportContainer,
+                )
             }
         }
     }
 }
 
+// ————————————————————————————— Валютные облигации —————————————————————————————
+
+@Composable
+fun CurrencyMenuScreen(
+    best: Int,
+    onBack: () -> Unit,
+    onReference: () -> Unit,
+    onStart: (mode: CurrencyMode, category: String?, count: Int, label: String) -> Unit,
+) {
+    val colors = LocalAppColors.current
+    val total = currencyQuestions.size
+    SectionMenu(
+        title = "Валютные облигации",
+        intro = "Замещающие и юаневые выпуски, юаневые ОФЗ: как валютный долг работает " +
+            "внутри России, откуда берётся рублёвый результат и где здесь риск.",
+        best = best,
+        accent = colors.currency,
+        accentContainer = colors.currencyContainer,
+        onBack = onBack,
+        blocks = listOf(
+            "Сначала разобраться" to listOf(
+                MenuEntry(
+                    title = "Справочник по валютным облигациям",
+                    description = "Виды выпусков, механика расчётов, инфраструктура, риски и налоги",
+                    icon = AppIcons.Document,
+                    onClick = onReference,
+                ),
+            ),
+            "Тесты" to listOf(
+                MenuEntry(
+                    title = "Все вопросы",
+                    description = "$total вопросов по всем темам",
+                    icon = AppIcons.CheckCircle,
+                ) { onStart(CurrencyMode.BANK, null, total, "Валютные: все вопросы") },
+                MenuEntry(
+                    title = "Быстрый тест",
+                    description = "$CURRENCY_QUICK_COUNT случайных вопросов",
+                    icon = AppIcons.Bolt,
+                ) { onStart(CurrencyMode.BANK, null, CURRENCY_QUICK_COUNT, "Валютные: быстрый тест") },
+                MenuEntry(
+                    title = "Вид бумаги → как платит",
+                    description = "${currencyKinds.size} видов: замещающие, юаневые, юаневые ОФЗ, еврооблигации…",
+                    icon = AppIcons.Globe,
+                ) { onStart(CurrencyMode.KINDS, null, 0, "Валютные: виды бумаг") },
+                MenuEntry(
+                    title = "Условие → смысл",
+                    description = "${currencyMechanisms.size} терминов: оговорка, расчёт по курсу ЦБ, замещение",
+                    icon = AppIcons.Layers,
+                ) { onStart(CurrencyMode.MECHANISMS, null, 0, "Валютные: термины") },
+            ),
+        ),
+        categories = currencyCategorySizes(),
+        onCategory = { category, size ->
+            onStart(CurrencyMode.BANK, category, size, "Валютные: $category")
+        },
+    )
+}
+
+@Composable
+fun CurrencyReferenceScreen(onBack: () -> Unit) {
+    val colors = LocalAppColors.current
+    AppScaffold("Валютные облигации", onBack = onBack) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = ScreenPadding,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item {
+                IntroText(
+                    "Состояние рынка — 2026 год. Валютная облигация внутри России: номинал " +
+                        "в валюте, выплаты по правилам выпуска, риск эмитента и курса.",
+                    best = NO_RESULT,
+                )
+            }
+            item { SectionHeader("Виды валютных бумаг") }
+            items(currencyKinds, key = { it.code }) { kind ->
+                ReferenceCard(
+                    badge = kind.code,
+                    title = kind.title,
+                    caption = kind.status,
+                    summary = kind.summary,
+                    tint = colors.currency,
+                    container = colors.currencyContainer,
+                    fields = listOf(
+                        "Номинал" to kind.nominal,
+                        "Выплаты" to kind.payout,
+                        "Риск" to kind.risk,
+                    ),
+                    bullets = kind.details,
+                )
+            }
+            item { SectionHeader("Механика и инфраструктура") }
+            items(currencyMechanisms, key = { it.name }) { mechanism ->
+                ReferenceCard(
+                    title = mechanism.name,
+                    summary = mechanism.meaning,
+                    bullets = listOf(mechanism.note),
+                    tint = colors.currency,
+                    container = colors.currencyContainer,
+                )
+            }
+            item { SectionHeader("Что нужно знать") }
+            items(currencyTopics, key = { it.title }) { topic ->
+                ReferenceCard(
+                    title = topic.title,
+                    summary = topic.summary,
+                    bullets = topic.bullets,
+                    tint = colors.currency,
+                    container = colors.currencyContainer,
+                )
+            }
+        }
+    }
+}
+
+// ————————————————————————————— Золотые облигации —————————————————————————————
+
+@Composable
+fun GoldMenuScreen(
+    best: Int,
+    onBack: () -> Unit,
+    onReference: () -> Unit,
+    onStart: (mode: GoldMode, category: String?, count: Int, label: String) -> Unit,
+) {
+    val colors = LocalAppColors.current
+    val total = goldQuestions.size
+    SectionMenu(
+        title = "Золотые облигации",
+        intro = "Бумаги с номиналом в граммах золота: купон, расчёт по цене Банка России и " +
+            "честное сравнение с ОМС, слитками и фондами на золото.",
+        best = best,
+        accent = colors.gold,
+        accentContainer = colors.goldContainer,
+        onBack = onBack,
+        blocks = listOf(
+            "Сначала разобраться" to listOf(
+                MenuEntry(
+                    title = "Справочник по золотым облигациям",
+                    description = "Механика номинала в граммах, эмитенты, риски и альтернативы",
+                    icon = AppIcons.Document,
+                    onClick = onReference,
+                ),
+            ),
+            "Тесты" to listOf(
+                MenuEntry(
+                    title = "Все вопросы",
+                    description = "$total вопросов по всем темам",
+                    icon = AppIcons.CheckCircle,
+                ) { onStart(GoldMode.BANK, null, total, "Золотые: все вопросы") },
+                MenuEntry(
+                    title = "Быстрый тест",
+                    description = "$GOLD_QUICK_COUNT случайных вопросов",
+                    icon = AppIcons.Bolt,
+                ) { onStart(GoldMode.BANK, null, GOLD_QUICK_COUNT, "Золотые: быстрый тест") },
+                MenuEntry(
+                    title = "Инструмент → как работает",
+                    description = "${goldInstruments.size} способов: облигации, ОМС, слитки, фонды, фьючерс…",
+                    icon = AppIcons.Ingots,
+                ) { onStart(GoldMode.INSTRUMENTS, null, 0, "Золотые: инструменты") },
+                MenuEntry(
+                    title = "Термин → смысл",
+                    description = "${goldMechanisms.size} терминов: учётная цена ЦБ, номинал, купон, тест №6",
+                    icon = AppIcons.Layers,
+                ) { onStart(GoldMode.MECHANISMS, null, 0, "Золотые: термины") },
+            ),
+        ),
+        categories = goldCategorySizes(),
+        onCategory = { category, size ->
+            onStart(GoldMode.BANK, category, size, "Золотые: $category")
+        },
+    )
+}
+
+@Composable
+fun GoldReferenceScreen(onBack: () -> Unit) {
+    val colors = LocalAppColors.current
+    AppScaffold("Золотые облигации", onBack = onBack) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = ScreenPadding,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item {
+                IntroText(
+                    "Состояние рынка — 2026 год. Номинал в граммах, купон в процентах от " +
+                        "рублёвой стоимости и расчёт по учётной цене Банка России.",
+                    best = NO_RESULT,
+                )
+            }
+            item { SectionHeader("Способы вложиться в золото") }
+            items(goldInstruments, key = { it.name }) { instrument ->
+                ReferenceCard(
+                    title = instrument.name,
+                    caption = instrument.unit,
+                    summary = instrument.mechanics,
+                    tint = colors.gold,
+                    container = colors.goldContainer,
+                    fields = listOf("Издержки и риски" to instrument.costs),
+                    bullets = listOf(instrument.note),
+                )
+            }
+            item { SectionHeader("Термины и условия выпуска") }
+            items(goldMechanisms, key = { it.name }) { mechanism ->
+                ReferenceCard(
+                    title = mechanism.name,
+                    summary = mechanism.meaning,
+                    bullets = listOf(mechanism.note),
+                    tint = colors.gold,
+                    container = colors.goldContainer,
+                )
+            }
+            item { SectionHeader("Что нужно знать") }
+            items(goldTopics, key = { it.title }) { topic ->
+                ReferenceCard(
+                    title = topic.title,
+                    summary = topic.summary,
+                    bullets = topic.bullets,
+                    tint = colors.gold,
+                    container = colors.goldContainer,
+                )
+            }
+        }
+    }
+}
+
+// ————————————————————————————— Прогресс и опыт —————————————————————————————
+
 @Composable
 fun ProgressScreen(player: PlayerState, onBack: () -> Unit) {
+    val colors = LocalAppColors.current
     val level = player.playerLevel
     AppScaffold("Уровень и опыт", onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = ScreenPadding,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                Card(
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    )
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(56.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    level.level.toString(),
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                    fontSize = 24.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                            Spacer(Modifier.width(14.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    "Уровень ${level.level}",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    level.title,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
+                    ProgressRing(
+                        progress = level.progress,
+                        modifier = Modifier.size(104.dp),
+                        strokeWidth = 11.dp,
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                level.level.toString(),
+                                style = MaterialTheme.typography.headlineLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                "уровень",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
-                        Spacer(Modifier.height(14.dp))
-                        LinearProgressIndicator(
-                            progress = { level.progress },
-                            modifier = Modifier.fillMaxWidth().height(10.dp)
-                        )
-                        Spacer(Modifier.height(8.dp))
+                    }
+                    Spacer(Modifier.width(18.dp))
+                    Column(Modifier.weight(1f)) {
                         Text(
-                            "${level.xp} XP всего · до уровня ${level.level + 1} осталось ${level.xpToNext} XP",
+                            level.title,
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "${level.xp} XP всего",
                             style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            "Внутри уровня: ${level.xpInLevel} из ${level.xpForNextLevel} XP",
+                            "${level.xpInLevel} из ${level.xpForNextLevel} XP внутри уровня",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        ThinProgress(
+                            progress = level.progress,
+                            modifier = Modifier.fillMaxWidth(),
+                            height = 8.dp,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "До уровня ${level.level + 1} — ${level.xpToNext} XP",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
             }
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatCard("Серия", "${player.streakDays} дн.", Modifier.weight(1f))
-                    StatCard("Сегодня XP", "+${player.todayXp}", Modifier.weight(1f))
-                    StatCard("Заданий", player.todayTasks.toString(), Modifier.weight(1f))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    StatTile(
+                        value = "${player.streakDays} дн.",
+                        label = "Серия",
+                        icon = AppIcons.Bolt,
+                        tint = colors.vdo,
+                        container = colors.vdoContainer,
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatTile(
+                        value = "+${player.todayXp}",
+                        label = "XP сегодня",
+                        icon = AppIcons.Star,
+                        tint = colors.success,
+                        container = colors.successContainer,
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatTile(
+                        value = player.todayTasks.toString(),
+                        label = "Заданий",
+                        icon = AppIcons.CheckCircle,
+                        tint = colors.ofz,
+                        container = colors.ofzContainer,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
             item {
@@ -862,163 +1234,30 @@ fun ProgressScreen(player: PlayerState, onBack: () -> Unit) {
                 )
             }
             item { SectionHeader("Как начисляется опыт") }
-            items(xpRules, key = { it.action }) { rule ->
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                    )
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(rule.action, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            rule.xp,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
+            item {
+                GroupedRowsCard(
+                    items = xpRules.map { rule -> GroupedItem(rule.action, rule.xp) {} },
+                    clickable = false,
+                )
             }
             item { SectionHeader("Уровни") }
-            items((1..12).toList(), key = { it }) { lvl ->
-                val from = xpToReachLevel(lvl)
-                val to = xpForNextLevel(lvl)
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (lvl == level.level) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerLow
-                        }
-                    )
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            "Ур. $lvl",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Text(levelTitle(lvl), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            "с $from XP · шаг $to",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+            item {
+                GroupedRowsCard(
+                    items = (1..12).map { lvl ->
+                        GroupedItem(
+                            title = "Уровень $lvl · ${levelTitle(lvl)}",
+                            trailing = "с ${xpToReachLevel(lvl)} XP",
+                            highlighted = lvl == level.level,
+                        ) {}
+                    },
+                    clickable = false,
+                )
             }
         }
     }
 }
 
-@Composable
-private fun StatCard(label: String, value: String, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        )
-    ) {
-        Column(
-            Modifier.fillMaxWidth().padding(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                value,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun InfoCard(title: String, summary: String, bullets: List<String>) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        )
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(summary, style = MaterialTheme.typography.bodyMedium)
-            if (bullets.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                bullets.forEach { bullet ->
-                    Text(
-                        "• $bullet",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 2.dp)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MenuCard(title: String, description: String, onClick: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun SectionHeader(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = 8.dp)
-    )
-}
-
-@Composable
-private fun BestLine(label: String, percent: Int) {
-    Text(
-        "Лучший результат по $label: $percent%",
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 4.dp)
-    )
-}
+// ————————————————————————————— Меню тренировки по секторам —————————————————————————————
 
 @Composable
 fun SectorTrainMenuScreen(
@@ -1029,27 +1268,68 @@ fun SectorTrainMenuScreen(
     onQuizSector: () -> Unit,
     onMatch: () -> Unit,
 ) {
+    val colors = LocalAppColors.current
+    val percent = if (totalCount == 0) 0 else learnedCount * 100 / totalCount
     AppScaffold("Эмитенты по секторам", onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = ScreenPadding,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                val percent = if (totalCount == 0) 0 else learnedCount * 100 / totalCount
-                Text(
-                    "Сектора, эмитенты и выпуски ОФЗ. Выучено $learnedCount из $totalCount ($percent%): " +
-                        "позиция считается выученной, когда вы ответили верно в обе стороны.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                Column {
+                    Text(
+                        "Выучено $learnedCount из $totalCount",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    ThinProgress(progress = percent / 100f, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Позиция считается выученной, когда вы ответили верно в обе стороны: " +
+                            "и «эмитент → сектор», и «сектор → эмитент».",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            item { SectionHeader("Форматы") }
+            item {
+                MenuCard(
+                    title = "Викторина: эмитент → сектор",
+                    description = "Выбери сектор для эмитента или вид для выпуска ОФЗ",
+                    icon = AppIcons.Document,
+                    tint = colors.sector,
+                    tintContainer = colors.sectorContainer,
+                    onClick = onQuizIssuer,
                 )
             }
-            item { MenuCard("Викторина: эмитент → сектор", "Выбери сектор для эмитента или вид для выпуска ОФЗ", onQuizIssuer) }
-            item { MenuCard("Викторина: сектор → эмитент", "Выбери позицию, которая относится к сектору", onQuizSector) }
-            item { MenuCard("Сопоставление", "Соедини эмитентов и выпуски ОФЗ с их секторами", onMatch) }
+            item {
+                MenuCard(
+                    title = "Викторина: сектор → эмитент",
+                    description = "Выбери позицию, которая относится к сектору",
+                    icon = AppIcons.Grid,
+                    tint = colors.sector,
+                    tintContainer = colors.sectorContainer,
+                    onClick = onQuizSector,
+                )
+            }
+            item {
+                MenuCard(
+                    title = "Сопоставление",
+                    description = "Соедини эмитентов и выпуски ОФЗ с их секторами",
+                    icon = AppIcons.Layers,
+                    tint = colors.cards,
+                    tintContainer = colors.cardsContainer,
+                    onClick = onMatch,
+                )
+            }
         }
     }
 }
+
+// ————————————————————————————— Справочник по эмитентам —————————————————————————————
 
 @Composable
 fun BrowseScreen(sectors: List<Sector>, learned: Set<String>, onBack: () -> Unit) {
@@ -1059,50 +1339,138 @@ fun BrowseScreen(sectors: List<Sector>, learned: Set<String>, onBack: () -> Unit
         AppScaffold("Обучение", onBack = onBack) { padding ->
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = ScreenPadding,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                item {
+                    Text(
+                        "Выберите сектор — внутри список эмитентов и выпусков с отметками " +
+                            "о том, что уже выучено.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 items(sectors, key = { it.name }) { s ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth().clickable { selected = s }
+                    val learnedInSector = s.issuers.count { it in learned }
+                    val fraction = if (s.issuers.isEmpty()) 0f else {
+                        learnedInSector.toFloat() / s.issuers.size
+                    }
+                    PressableCard(
+                        onClick = { selected = s },
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.surfaceContainerHigh),
+                        contentPadding = 12.dp,
                     ) {
-                        Row(
-                            Modifier.padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(s.name, Modifier.weight(1f), fontWeight = FontWeight.Medium)
-                            val learnedInSector = s.issuers.count { it in learned }
-                            Text(
-                                "$learnedInSector / ${s.issuers.size}",
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
-                            )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(LocalAppColors.current.sectorContainer),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    s.name.take(1).uppercase(),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = LocalAppColors.current.sector
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        s.name,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        "$learnedInSector / ${s.issuers.size}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (learnedInSector == 0) {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        } else {
+                                            LocalAppColors.current.success
+                                        }
+                                    )
+                                }
+                                Spacer(Modifier.height(7.dp))
+                                ThinProgress(
+                                    progress = fraction,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    height = 4.dp,
+                                    color = LocalAppColors.current.sector,
+                                    trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                )
+                            }
                         }
                     }
                 }
             }
         }
     } else {
+        val learnedInSector = sector.issuers.count { it in learned }
         AppScaffold(sector.name, onBack = { selected = null }) { padding ->
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = ScreenPadding,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                item {
+                    Column {
+                        Text(
+                            "Выучено $learnedInSector из ${sector.issuers.size}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        ThinProgress(
+                            progress = if (sector.issuers.isEmpty()) 0f else {
+                                learnedInSector.toFloat() / sector.issuers.size
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = LocalAppColors.current.sector,
+                        )
+                    }
+                }
                 items(sector.issuers) { issuer ->
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        modifier = Modifier.fillMaxWidth()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(MaterialTheme.shapes.small)
+                            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                            .border(
+                                1.dp,
+                                MaterialTheme.colorScheme.surfaceContainerHigh,
+                                MaterialTheme.shapes.small
+                            )
+                            .padding(horizontal = 14.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(issuer, Modifier.weight(1f))
-                            if (issuer in learned) {
-                                Text("✓", color = CorrectGreen, fontWeight = FontWeight.Bold)
-                            }
+                        Text(
+                            issuer,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (issuer in learned) {
+                            Icon(
+                                AppIcons.CheckCircle,
+                                contentDescription = "Выучено",
+                                tint = LocalAppColors.current.success,
+                                modifier = Modifier.size(17.dp)
+                            )
+                        } else {
+                            Box(
+                                Modifier
+                                    .size(17.dp)
+                                    .clip(CircleShape)
+                                    .border(1.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                            )
                         }
                     }
                 }
@@ -1110,6 +1478,8 @@ fun BrowseScreen(sectors: List<Sector>, learned: Set<String>, onBack: () -> Unit
         }
     }
 }
+
+// ————————————————————————————— Тест —————————————————————————————
 
 @Composable
 fun QuizScreen(
@@ -1121,6 +1491,7 @@ fun QuizScreen(
     onCorrect: (String) -> Unit,
     onFinish: (score: Int, total: Int, mistakes: List<Mistake>) -> Unit,
 ) {
+    val colors = LocalAppColors.current
     AppScaffold(title, onBack = onBack) { padding ->
         var index by remember { mutableStateOf(0) }
         var selected by remember { mutableStateOf<Int?>(null) }
@@ -1129,69 +1500,98 @@ fun QuizScreen(
         val question = questions[index]
         val revealed = selected != null
 
-        Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
-            Text(
-                "Вопрос ${index + 1} из ${questions.size}",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
-            if (question.topic != null) {
-                Spacer(Modifier.height(2.dp))
+        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp, vertical = 4.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
-                    question.topic,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    "Вопрос ${index + 1} из ${questions.size}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
                 )
-            }
-            Spacer(Modifier.height(8.dp))
-
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                Text(
-                    promptPrefix,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(question.prompt, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                if (isLearned(question.issuer)) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "Выучен ✓",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = CorrectGreen,
-                        fontWeight = FontWeight.SemiBold
+                if (score > 0) {
+                    InfoChip(
+                        text = "Верно: $score",
+                        container = colors.successContainer,
+                        content = colors.onSuccessContainer,
+                        icon = AppIcons.Check,
+                        iconSize = 11.dp,
                     )
                 }
-                Spacer(Modifier.height(16.dp))
+            }
+            Spacer(Modifier.height(8.dp))
+            ThinProgress(
+                progress = (index + 1).toFloat() / questions.size,
+                modifier = Modifier.fillMaxWidth(),
+                height = 6.dp,
+            )
+            Spacer(Modifier.height(14.dp))
+
+            // Вопрос прижат к шапке: когда снизу появляется пояснение,
+            // сам вопрос и варианты остаются на месте.
+            Column(
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.surfaceContainerHigh),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(
+                            promptPrefix,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        if (question.topic != null) {
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                question.topic,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            question.prompt,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        if (isLearned(question.issuer)) {
+                            Spacer(Modifier.height(10.dp))
+                            InfoChip(
+                                text = "Позиция выучена",
+                                container = colors.successContainer,
+                                content = colors.onSuccessContainer,
+                                icon = AppIcons.CheckCircle,
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
 
                 question.options.forEachIndexed { i, option ->
-                    val isCorrect = i == question.correctIndex
-                    val isSelected = i == selected
-                    val container = when {
-                        revealed && isCorrect -> CorrectGreenBg
-                        revealed && isSelected && !isCorrect -> WrongRedBg
-                        else -> MaterialTheme.colorScheme.surfaceContainerHigh
-                    }
-                    val border = when {
-                        revealed && isCorrect -> CorrectGreen
-                        revealed && isSelected && !isCorrect -> WrongRed
-                        isSelected -> MaterialTheme.colorScheme.primary
-                        else -> MaterialTheme.colorScheme.outlineVariant
-                    }
-                    val content = when {
-                        revealed && isCorrect -> CorrectGreen
-                        revealed && isSelected && !isCorrect -> WrongRed
-                        else -> MaterialTheme.colorScheme.onSurface
+                    val state = when {
+                        !revealed -> OptionState.Idle
+                        i == question.correctIndex -> OptionState.Correct
+                        i == selected -> OptionState.Wrong
+                        else -> OptionState.Dimmed
                     }
                     OptionRow(
+                        letter = optionLetter(i),
                         text = option,
-                        container = container,
-                        border = border,
-                        content = content,
+                        state = state,
+                        enabled = !revealed,
                         onClick = {
                             if (selected == null) {
                                 selected = i
-                                if (isCorrect) {
+                                if (i == question.correctIndex) {
                                     score++
                                     onCorrect(question.issuer)
                                 } else {
@@ -1210,31 +1610,18 @@ fun QuizScreen(
                     Spacer(Modifier.height(8.dp))
                 }
 
-                if (revealed && question.explanation != null) {
-                    Spacer(Modifier.height(4.dp))
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(Modifier.padding(12.dp)) {
-                            Text(
-                                "Пояснение",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(question.explanation, style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
+                AnimatedVisibility(
+                    visible = revealed && question.explanation != null,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically(),
+                ) {
+                    ExplanationCard(question.explanation.orEmpty())
                 }
             }
 
-            Spacer(Modifier.height(8.dp))
-            Button(
+            Spacer(Modifier.height(10.dp))
+            PrimaryButton(
+                text = if (index == questions.lastIndex) "Показать результат" else "Далее",
                 onClick = {
                     if (index == questions.lastIndex) {
                         onFinish(score, questions.size, mistakes.toList())
@@ -1244,32 +1631,46 @@ fun QuizScreen(
                     }
                 },
                 enabled = revealed,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(if (index == questions.lastIndex) "Показать результат" else "Далее")
+            )
+        }
+    }
+}
+
+/** Пояснение к ответу: иконка, заголовок и текст в спокойной плашке. */
+@Composable
+private fun ExplanationCard(text: String) {
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
+            Icon(
+                AppIcons.Info,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text(
+                    "Пояснение",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
             }
         }
     }
 }
 
-@Composable
-private fun OptionRow(
-    text: String,
-    container: Color,
-    border: Color,
-    content: Color,
-    onClick: () -> Unit,
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        color = container,
-        border = BorderStroke(1.dp, border),
-        onClick = onClick
-    ) {
-        Text(text, Modifier.padding(16.dp), color = content, fontWeight = FontWeight.Medium)
-    }
-}
+// ————————————————————————————— Результат —————————————————————————————
 
 @Composable
 fun ResultScreen(
@@ -1281,93 +1682,171 @@ fun ResultScreen(
     onRestart: () -> Unit,
     onHome: () -> Unit,
 ) {
+    val colors = LocalAppColors.current
     AppScaffold(title, onBack = onHome) { padding ->
         val level = LocalPlayerLevel.current
         val percent = if (total == 0) 0 else score * 100 / total
-        val comment = when {
-            percent >= 90 -> "Отлично!"
-            percent >= 70 -> "Хорошо!" 
-            percent >= 50 -> "Неплохо, разберите ошибки."
-            else -> "Стоит повторить материал."
+        val (comment, ringColor) = when {
+            percent >= 90 -> "Отлично!" to colors.success
+            percent >= 70 -> "Хорошо!" to colors.success
+            percent >= 50 -> "Неплохо, разберите ошибки" to MaterialTheme.colorScheme.tertiary
+            else -> "Стоит повторить материал" to colors.danger
         }
-        Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
-            Text(
-                "$score из $total",
-                style = MaterialTheme.typography.displayMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                "$percent% — $comment",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            if (xpGained > 0) {
-                Spacer(Modifier.height(8.dp))
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                ProgressRing(
+                    progress = percent / 100f,
+                    modifier = Modifier.size(140.dp),
+                    strokeWidth = 13.dp,
+                    color = ringColor,
+                    trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
-                    Row(
-                        Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            "+$xpGained XP",
-                            style = MaterialTheme.typography.titleMedium,
+                            "$percent%",
+                            style = MaterialTheme.typography.displaySmall,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            "$score из $total",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    comment,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                if (xpGained > 0) {
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        InfoChip(
+                            text = "+$xpGained XP",
+                            container = colors.successContainer,
+                            content = colors.onSuccessContainer,
+                            icon = AppIcons.Star,
+                            iconSize = 12.dp,
                         )
                         if (level != null) {
-                            Spacer(Modifier.width(10.dp))
-                            Text(
-                                "Уровень ${level.level} · ${level.title}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            InfoChip(
+                                text = "Уровень ${level.level} · ${level.title}",
+                                container = MaterialTheme.colorScheme.primaryContainer,
+                                content = MaterialTheme.colorScheme.onPrimaryContainer,
+                                icon = AppIcons.Bolt,
+                                iconSize = 12.dp,
                             )
                         }
                     }
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            Row {
-                OutlinedButton(onClick = onRestart, modifier = Modifier.weight(1f)) { Text("Повторить") }
-                Spacer(Modifier.width(8.dp))
-                Button(onClick = onHome, modifier = Modifier.weight(1f)) { Text("В меню") }
+            Spacer(Modifier.height(18.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(
+                    onClick = onRestart,
+                    modifier = Modifier.weight(1f).height(50.dp),
+                    shape = MaterialTheme.shapes.medium,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Text(
+                        "Повторить",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Button(
+                    onClick = onHome,
+                    modifier = Modifier.weight(1f).height(50.dp),
+                    shape = MaterialTheme.shapes.medium,
+                ) {
+                    Text("В меню", style = MaterialTheme.typography.labelLarge)
+                }
             }
-            Spacer(Modifier.height(16.dp))
-            if (mistakes.isNotEmpty()) {
-                Text("Разбор ошибок", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(18.dp))
+
+            if (mistakes.isEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.small)
+                        .background(colors.successContainer)
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        AppIcons.CheckCircle,
+                        contentDescription = null,
+                        tint = colors.success,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        "Ошибок нет — так держать",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = colors.onSuccessContainer
+                    )
+                }
+            } else {
+                Text(
+                    "Разбор ошибок · ${mistakes.size}",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
                 Spacer(Modifier.height(8.dp))
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 16.dp),
                 ) {
                     items(mistakes) { mistake ->
-                        Card(
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                            )
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(MaterialTheme.shapes.small)
+                                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                                .border(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    MaterialTheme.shapes.small
+                                )
+                                .padding(13.dp)
                         ) {
-                            Column(Modifier.padding(12.dp)) {
-                                Text(mistake.prompt, fontWeight = FontWeight.Medium)
+                            Text(
+                                mistake.prompt,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(Modifier.height(7.dp))
+                            MistakeLine(
+                                icon = AppIcons.Check,
+                                text = mistake.correct,
+                                color = colors.success,
+                            )
+                            Spacer(Modifier.height(3.dp))
+                            MistakeLine(
+                                icon = AppIcons.Close,
+                                text = mistake.user,
+                                color = colors.danger,
+                            )
+                            if (mistake.explanation != null) {
+                                Spacer(Modifier.height(8.dp))
                                 Text(
-                                    "Правильно: ${mistake.correct}",
-                                    color = CorrectGreen,
-                                    style = MaterialTheme.typography.bodyMedium
+                                    mistake.explanation,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                Text(
-                                    "Ваш ответ: ${mistake.user}",
-                                    color = WrongRed,
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                                if (mistake.explanation != null) {
-                                    Spacer(Modifier.height(4.dp))
-                                    Text(
-                                        mistake.explanation,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
                             }
                         }
                     }
@@ -1378,6 +1857,21 @@ fun ResultScreen(
 }
 
 @Composable
+private fun MistakeLine(icon: ImageVector, text: String, color: Color) {
+    Row(verticalAlignment = Alignment.Top) {
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(7.dp))
+        Text(
+            text,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+// ————————————————————————————— Сопоставление —————————————————————————————
+
+@Composable
 fun MatchScreen(
     items: List<MatchItem>,
     onBack: () -> Unit,
@@ -1385,6 +1879,7 @@ fun MatchScreen(
     onHome: () -> Unit,
     onComplete: (attempts: Int, pairs: Int) -> Int = { _, _ -> 0 },
 ) {
+    val colors = LocalAppColors.current
     AppScaffold("Сопоставление", onBack = onBack) { padding ->
         var selected by remember { mutableStateOf<Int?>(null) }
         var matched by remember { mutableStateOf(setOf<Int>()) }
@@ -1407,22 +1902,61 @@ fun MatchScreen(
             if (done) xpGained = onComplete(attempts, items.size)
         }
 
-        Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
-            Text(
-                "Соответствий: ${matched.size / 2} из ${items.size}",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Найдено ${matched.size / 2} из ${items.size}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    "${attempts} ${plural(attempts, "ход", "хода", "ходов")}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            ThinProgress(
+                progress = if (items.isEmpty()) 0f else matched.size / 2f / items.size,
+                modifier = Modifier.fillMaxWidth(),
+                height = 6.dp,
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(14.dp))
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth()) {
+                Text(
+                    "Эмитент / выпуск",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    "Сектор",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+
+            Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     issuerOrder.forEach { itemIndex ->
                         val item = items[itemIndex]
                         val isMatched = matched.contains(itemIndex)
                         MatchCard(
                             text = item.issuer,
-                            flavor = if (isMatched) "Сопоставлен" else null,
                             isSelected = selected == itemIndex,
                             isMatched = isMatched,
                             isWrong = false,
@@ -1434,14 +1968,13 @@ fun MatchScreen(
                         )
                     }
                 }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     sectorOrder.forEach { sectorIndex ->
                         val sectorItem = items[sectorIndex]
                         val isMatched = matched.contains(sectorIndex)
                         MatchCard(
                             text = sectorItem.sectorName,
-                            flavor = null,
                             isSelected = false,
                             isMatched = isMatched,
                             isWrong = wrongFlash == sectorIndex,
@@ -1463,39 +1996,65 @@ fun MatchScreen(
             }
 
             Spacer(Modifier.height(16.dp))
+            if (!done) {
+                Text(
+                    "Сначала выберите позицию слева, затем подходящий сектор справа. " +
+                        "Пара исчезает, когда совпадение верное.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             if (done) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = CorrectGreenBg,
-                    modifier = Modifier.fillMaxWidth()
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.medium)
+                        .background(colors.successContainer)
+                        .padding(16.dp)
                 ) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(
-                            "Все соответствия найдены!",
-                            color = CorrectGreen,
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            AppIcons.CheckCircle,
+                            contentDescription = null,
+                            tint = colors.success,
+                            modifier = Modifier.size(22.dp)
                         )
+                        Spacer(Modifier.width(10.dp))
                         Text(
-                            "Выполнено за ${attempts} ${plural(attempts, "ход", "хода", "ходов")}",
-                            color = CorrectGreen,
-                            style = MaterialTheme.typography.bodyMedium
+                            "Все соответствия найдены",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.onSuccessContainer
                         )
-                        if (xpGained > 0) {
-                            Text(
-                                "Получено +$xpGained XP",
-                                color = CorrectGreen,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
                     }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Выполнено за ${attempts} ${plural(attempts, "ход", "хода", "ходов")}" +
+                            if (xpGained > 0) " · +$xpGained XP" else "",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSuccessContainer
+                    )
                 }
                 Spacer(Modifier.height(12.dp))
-                Row {
-                    OutlinedButton(onClick = onRestart, modifier = Modifier.weight(1f)) { Text("Ещё раунд") }
-                    Spacer(Modifier.width(8.dp))
-                    Button(onClick = onHome, modifier = Modifier.weight(1f)) { Text("В меню") }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(
+                        onClick = onRestart,
+                        modifier = Modifier.weight(1f).height(50.dp),
+                        shape = MaterialTheme.shapes.medium,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Text(
+                            "Ещё раунд",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Button(
+                        onClick = onHome,
+                        modifier = Modifier.weight(1f).height(50.dp),
+                        shape = MaterialTheme.shapes.medium,
+                    ) {
+                        Text("В меню", style = MaterialTheme.typography.labelLarge)
+                    }
                 }
             }
         }
@@ -1505,43 +2064,65 @@ fun MatchScreen(
 @Composable
 private fun MatchCard(
     text: String,
-    flavor: String?,
     isSelected: Boolean,
     isMatched: Boolean,
     isWrong: Boolean,
     onClick: () -> Unit,
 ) {
+    val colors = LocalAppColors.current
     val container = when {
-        isMatched -> CorrectGreenBg
-        isWrong -> WrongRedBg
+        isMatched -> colors.successContainer
+        isWrong -> colors.dangerContainer
         isSelected -> MaterialTheme.colorScheme.primaryContainer
-        else -> MaterialTheme.colorScheme.surfaceContainerLow
+        else -> MaterialTheme.colorScheme.surfaceContainerLowest
     }
     val border = when {
-        isMatched -> CorrectGreen
-        isWrong -> WrongRed
+        isMatched -> colors.success
+        isWrong -> colors.danger
         isSelected -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.outlineVariant
+        else -> MaterialTheme.colorScheme.surfaceContainerHigh
     }
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
-        color = container,
-        border = BorderStroke(1.dp, border),
-        onClick = onClick
+    val contentColor = when {
+        isMatched -> colors.onSuccessContainer
+        isWrong -> colors.onDangerContainer
+        isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .background(container)
+            .border(if (isMatched || isWrong || isSelected) 1.5.dp else 1.dp, border, MaterialTheme.shapes.small)
+            .clickable(enabled = !isMatched, onClick = onClick)
+            .padding(horizontal = 11.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(Modifier.padding(10.dp)) {
-            Text(text, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2)
-            if (flavor != null) {
-                Text(flavor, fontSize = 11.sp, color = CorrectGreen)
-            }
+        Text(
+            text,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Medium,
+            color = contentColor,
+            modifier = Modifier.weight(1f),
+            maxLines = 3,
+        )
+        if (isMatched) {
+            Spacer(Modifier.width(6.dp))
+            Icon(
+                AppIcons.Check,
+                contentDescription = null,
+                tint = colors.success,
+                modifier = Modifier.size(14.dp)
+            )
         }
     }
 }
 
+// ————————————————————————————— Флеш-карточки —————————————————————————————
+
 /**
- * Флеш-карточки с ответом в одно нажатие: варианты лежат прямо на карточке,
- * после нажатия показывается верный ответ и карточка сама листается дальше.
+ * Флеш-карточки: варианты лежат прямо на карточке, после нажатия показывается
+ * верный ответ, и карточка сама листается дальше.
  */
 @Composable
 fun TapCardsScreen(
@@ -1550,6 +2131,7 @@ fun TapCardsScreen(
     onBack: () -> Unit,
     onFinish: (score: Int, total: Int, mistakes: List<Mistake>) -> Unit,
 ) {
+    val colors = LocalAppColors.current
     AppScaffold(title, onBack = onBack) { padding ->
         var index by remember { mutableStateOf(0) }
         var selected by remember { mutableStateOf<Int?>(null) }
@@ -1570,7 +2152,12 @@ fun TapCardsScreen(
             }
         }
 
-        Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1584,47 +2171,56 @@ fun TapCardsScreen(
                 Text(
                     "Верно: $score",
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = CorrectGreen
+                    color = colors.success
                 )
             }
             Spacer(Modifier.height(8.dp))
-            LinearProgressIndicator(
-                progress = { (index + 1).toFloat() / questions.size },
-                modifier = Modifier.fillMaxWidth().height(6.dp)
+            ThinProgress(
+                progress = (index + 1).toFloat() / questions.size,
+                modifier = Modifier.fillMaxWidth(),
+                height = 6.dp,
             )
             Spacer(Modifier.height(16.dp))
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = when {
-                        revealed && isCorrect -> CorrectGreenBg
-                        revealed -> WrongRedBg
-                        else -> MaterialTheme.colorScheme.primaryContainer
-                    }
-                )
+            // Карточка фиксируется по высоте: короткий вопрос не тонет в пустом
+            // прямоугольнике, а длинный получает больше места.
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 190.dp, max = 320.dp),
+                shape = MaterialTheme.shapes.large,
+                color = when {
+                    revealed && isCorrect -> colors.successContainer
+                    revealed -> colors.dangerContainer
+                    else -> MaterialTheme.colorScheme.primaryContainer
+                },
             ) {
                 Column(
-                    Modifier.fillMaxWidth().padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                    Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
                 ) {
-                    Text(
-                        question.topic ?: "",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(Modifier.height(10.dp))
+                    if (!question.topic.isNullOrBlank()) {
+                        Text(
+                            question.topic,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = when {
+                                revealed && isCorrect -> colors.success
+                                revealed -> colors.danger
+                                else -> MaterialTheme.colorScheme.primary
+                            }
+                        )
+                        Spacer(Modifier.height(10.dp))
+                    }
                     Text(
                         question.prompt,
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         color = when {
-                            revealed && isCorrect -> CorrectGreen
-                            revealed -> WrongRed
-                            else -> MaterialTheme.colorScheme.onSurface
+                            revealed && isCorrect -> colors.onSuccessContainer
+                            revealed -> colors.onDangerContainer
+                            else -> MaterialTheme.colorScheme.onPrimaryContainer
                         }
                     )
                 }
@@ -1632,26 +2228,17 @@ fun TapCardsScreen(
 
             Spacer(Modifier.height(16.dp))
             question.options.forEachIndexed { i, option ->
-                val container = when {
-                    revealed && i == question.correctIndex -> CorrectGreenBg
-                    revealed && i == selected -> WrongRedBg
-                    else -> MaterialTheme.colorScheme.surfaceContainerHigh
-                }
-                val border = when {
-                    revealed && i == question.correctIndex -> CorrectGreen
-                    revealed && i == selected -> WrongRed
-                    else -> MaterialTheme.colorScheme.outlineVariant
-                }
-                val content = when {
-                    revealed && i == question.correctIndex -> CorrectGreen
-                    revealed && i == selected -> WrongRed
-                    else -> MaterialTheme.colorScheme.onSurface
+                val state = when {
+                    !revealed -> OptionState.Idle
+                    i == question.correctIndex -> OptionState.Correct
+                    i == selected -> OptionState.Wrong
+                    else -> OptionState.Dimmed
                 }
                 OptionRow(
+                    letter = optionLetter(i),
                     text = option,
-                    container = container,
-                    border = border,
-                    content = content,
+                    state = state,
+                    enabled = !revealed,
                     onClick = {
                         if (selected == null) {
                             selected = i
@@ -1673,28 +2260,323 @@ fun TapCardsScreen(
                 Spacer(Modifier.height(8.dp))
             }
 
-            if (revealed) {
-                Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.weight(1f))
+
+            if (!revealed) {
                 Text(
-                    if (isCorrect) {
-                        "Верно! Дальше…"
-                    } else {
-                        "Правильный ответ: ${question.options[question.correctIndex]}"
-                    },
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (isCorrect) CorrectGreen else WrongRed
+                    "Нажмите на вариант — ответ откроется сразу",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
                 )
-                if (!isCorrect && question.explanation != null) {
-                    Spacer(Modifier.height(4.dp))
+            }
+
+            AnimatedVisibility(
+                visible = revealed,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                Column {
                     Text(
-                        question.explanation,
+                        if (isCorrect) "Верно! Дальше…" else "Правильный ответ: ${question.options[question.correctIndex]}",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = if (isCorrect) colors.success else colors.danger
+                    )
+                    if (!isCorrect && question.explanation != null) {
+                        Spacer(Modifier.height(8.dp))
+                        ExplanationCard(question.explanation)
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ————————————————————————————— Мелкие общие блоки —————————————————————————————
+
+/** Пункт меню раздела: иконка, заголовок, описание и действие. */
+private data class MenuEntry(
+    val title: String,
+    val description: String,
+    val icon: ImageVector,
+    val onClick: () -> Unit,
+)
+
+/**
+ * Меню раздела: вступление, блоки карточек и оглавление тем.
+ * Один каркас на валютные бумаги, золото и любой следующий раздел такого типа.
+ */
+@Composable
+private fun SectionMenu(
+    title: String,
+    intro: String,
+    best: Int,
+    accent: Color,
+    accentContainer: Color,
+    onBack: () -> Unit,
+    blocks: List<Pair<String, List<MenuEntry>>>,
+    categories: List<Pair<String, Int>> = emptyList(),
+    onCategory: (String, Int) -> Unit = { _, _ -> },
+) {
+    AppScaffold(title, onBack = onBack) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = ScreenPadding,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item { IntroText(intro, best) }
+            blocks.forEach { (header, entries) ->
+                item { SectionHeader(header) }
+                items(entries) { entry ->
+                    MenuCard(
+                        title = entry.title,
+                        description = entry.description,
+                        icon = entry.icon,
+                        tint = accent,
+                        tintContainer = accentContainer,
+                        onClick = entry.onClick,
+                    )
+                }
+            }
+            if (categories.isNotEmpty()) {
+                item { SectionHeader("По темам") }
+                item {
+                    GroupedRowsCard(
+                        items = categories.map { (category, size) ->
+                            GroupedItem(category, "$size вопр.") { onCategory(category, size) }
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Вступительный абзац меню и, если есть, лучший результат. */
+@Composable
+private fun IntroText(text: String, best: Int) {
+    val colors = LocalAppColors.current
+    Column {
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (best != NO_RESULT) {
+            Spacer(Modifier.height(10.dp))
+            InfoChip(
+                text = "Лучший результат: $best%",
+                container = colors.successContainer,
+                content = colors.onSuccessContainer,
+                icon = AppIcons.Star,
+                iconSize = 12.dp,
+            )
+        }
+    }
+}
+
+/** Карточка справочника: шильдик, заголовок, текст, поля и список уточнений. */
+@Composable
+private fun ReferenceCard(
+    title: String? = null,
+    summary: String,
+    bullets: List<String> = emptyList(),
+    tint: Color,
+    container: Color,
+    badge: String? = null,
+    caption: String? = null,
+    fields: List<Pair<String, String>> = emptyList(),
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .border(1.dp, MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.medium)
+            .padding(15.dp)
+    ) {
+        if (badge != null || title != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (badge != null) {
+                    Text(
+                        badge,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = tint,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(container)
+                            .padding(horizontal = 9.dp, vertical = 4.dp)
+                    )
+                    if (title != null) Spacer(Modifier.width(9.dp))
+                }
+                if (title != null) {
+                    // Заголовок забирает всю оставшуюся ширину: подпись рядом
+                    // не должна сплющивать его до переноса по буквам.
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            Spacer(Modifier.height(7.dp))
+        }
+        if (caption != null) {
+            Text(
+                caption,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(5.dp))
+        }
+        Text(
+            summary,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        if (fields.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            fields.forEach { (label, value) ->
+                Text(
+                    text = buildAnnotatedString {
+                        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) {
+                            append("$label: ")
+                        }
+                        withStyle(
+                            SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        ) { append(value) }
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(bottom = 3.dp)
+                )
+            }
+        }
+        if (bullets.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            bullets.forEach { bullet ->
+                Row(Modifier.padding(bottom = 4.dp), verticalAlignment = Alignment.Top) {
+                    Box(
+                        Modifier
+                            .padding(top = 6.dp)
+                            .size(4.dp)
+                            .clip(CircleShape)
+                            .background(tint)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        bullet,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
         }
+    }
+}
+
+/** Строка сгруппированного списка. */
+private data class GroupedItem(
+    val title: String,
+    val trailing: String? = null,
+    val highlighted: Boolean = false,
+    val onClick: () -> Unit,
+)
+
+/**
+ * Одна карточка с несколькими строками вместо стопки отдельных карточек:
+ * список тем не раздувает экран и читается как оглавление.
+ */
+@Composable
+private fun GroupedRowsCard(
+    items: List<GroupedItem>,
+    clickable: Boolean = true,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .border(1.dp, MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.medium)
+    ) {
+        items.forEachIndexed { index, item ->
+            if (index > 0) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 13.dp)
+                        .height(1.dp)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                )
+            }
+            val rowModifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (item.highlighted) {
+                        Modifier.background(MaterialTheme.colorScheme.primaryContainer)
+                    } else {
+                        Modifier
+                    }
+                )
+                .then(if (clickable) Modifier.clickable(onClick = item.onClick) else Modifier)
+                .padding(horizontal = 13.dp, vertical = 13.dp)
+            Row(modifier = rowModifier, verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    item.title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (item.highlighted) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                if (item.trailing != null) {
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        item.trailing,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (clickable) {
+                    Spacer(Modifier.width(6.dp))
+                    Icon(
+                        AppIcons.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Основная кнопка: заметная, одинаковой высоты на всех экранах. */
+@Composable
+private fun PrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.fillMaxWidth().height(52.dp),
+        shape = MaterialTheme.shapes.medium,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = 1.dp, pressedElevation = 0.dp),
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
     }
 }
 

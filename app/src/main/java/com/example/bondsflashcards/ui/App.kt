@@ -1,5 +1,10 @@
 package com.example.bondsflashcards.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -11,12 +16,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.example.bondsflashcards.data.DIR_ISSUER_TO_SECTOR
 import com.example.bondsflashcards.data.DIR_SECTOR_TO_ISSUER
+import com.example.bondsflashcards.data.CurrencyMode
+import com.example.bondsflashcards.data.GoldMode
 import com.example.bondsflashcards.data.LearningStore
 import com.example.bondsflashcards.data.Mistake
 import com.example.bondsflashcards.data.OfzMode
 import com.example.bondsflashcards.data.ReportMode
 import com.example.bondsflashcards.data.VdoMode
+import com.example.bondsflashcards.data.buildCurrencyKindDrill
+import com.example.bondsflashcards.data.buildCurrencyMechanismDrill
+import com.example.bondsflashcards.data.buildCurrencyQuiz
 import com.example.bondsflashcards.data.buildDeck
+import com.example.bondsflashcards.data.buildGoldInstrumentDrill
+import com.example.bondsflashcards.data.buildGoldMechanismDrill
+import com.example.bondsflashcards.data.buildGoldQuiz
 import com.example.bondsflashcards.data.buildIssuerSectorQuiz
 import com.example.bondsflashcards.data.buildMatchRound
 import com.example.bondsflashcards.data.buildOfzCodeQuiz
@@ -76,6 +89,22 @@ sealed interface Screen {
         val count: Int,
         val label: String,
     ) : Screen
+    data object CurrencyMenu : Screen
+    data object CurrencyReference : Screen
+    data class CurrencySession(
+        val mode: CurrencyMode,
+        val category: String?,
+        val count: Int,
+        val label: String,
+    ) : Screen
+    data object GoldMenu : Screen
+    data object GoldReference : Screen
+    data class GoldSession(
+        val mode: GoldMode,
+        val category: String?,
+        val count: Int,
+        val label: String,
+    ) : Screen
     data class Result(
         val title: String,
         val score: Int,
@@ -102,6 +131,8 @@ fun BondsFlashCardsApp() {
     val ofzBest by store.ofzBest.collectAsState()
     val vdoBest by store.vdoBest.collectAsState()
     val reportBest by store.reportBest.collectAsState()
+    val currencyBest by store.currencyBest.collectAsState()
+    val goldBest by store.goldBest.collectAsState()
     val player by store.player.collectAsState()
 
     // Ежедневный опыт и серия дней: начисляются один раз при заходе в приложение.
@@ -111,7 +142,12 @@ fun BondsFlashCardsApp() {
         LocalPlayerLevel provides player.playerLevel,
         LocalOnLevelClick provides { screen = Screen.Progress }
     ) {
-    when (val s = screen) {
+    AnimatedContent(
+        targetState = screen,
+        transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(150)) },
+        label = "screen"
+    ) { s ->
+    when (s) {
         Screen.Progress -> ProgressScreen(player = player, onBack = { screen = Screen.Home })
         Screen.Home -> HomeScreen(
             sectorCount = sectors.size,
@@ -121,12 +157,17 @@ fun BondsFlashCardsApp() {
             ofzBest = ofzBest,
             vdoBest = vdoBest,
             reportBest = reportBest,
+            currencyBest = currencyBest,
+            goldBest = goldBest,
+            player = player,
             onBrowse = { screen = Screen.Browse },
             onSectorTraining = { screen = Screen.SectorTraining },
             onTheory = { screen = Screen.TheoryMenu },
             onOfz = { screen = Screen.OfzMenu },
             onVdo = { screen = Screen.VdoMenu },
             onReport = { screen = Screen.ReportMenu },
+            onCurrency = { screen = Screen.CurrencyMenu },
+            onGold = { screen = Screen.GoldMenu },
             onEmitterCards = { screen = Screen.EmitterCards },
             onOfzCards = { screen = Screen.OfzCards }
         )
@@ -377,6 +418,88 @@ fun BondsFlashCardsApp() {
             )
         }
 
+        Screen.CurrencyMenu -> CurrencyMenuScreen(
+            best = currencyBest,
+            onBack = { screen = Screen.Home },
+            onReference = { screen = Screen.CurrencyReference },
+            onStart = { mode, category, count, label ->
+                screen = Screen.CurrencySession(mode, category, count, label)
+            }
+        )
+
+        Screen.CurrencyReference -> CurrencyReferenceScreen(
+            onBack = { screen = Screen.CurrencyMenu }
+        )
+
+        is Screen.CurrencySession -> {
+            val questions = remember {
+                when (s.mode) {
+                    CurrencyMode.KINDS -> buildCurrencyKindDrill()
+                    CurrencyMode.MECHANISMS -> buildCurrencyMechanismDrill()
+                    CurrencyMode.BANK -> buildCurrencyQuiz(s.count, s.category)
+                }
+            }
+            QuizScreen(
+                title = s.label,
+                promptPrefix = when (s.mode) {
+                    CurrencyMode.KINDS -> "Как этот вид бумаги платит?"
+                    CurrencyMode.MECHANISMS -> "Что означает это условие?"
+                    CurrencyMode.BANK -> "Выберите один вариант ответа"
+                },
+                questions = questions,
+                onBack = { screen = Screen.CurrencyMenu },
+                isLearned = { false },
+                onCorrect = {},
+                onFinish = { score, total, mistakes ->
+                    val gained = store.awardQuiz(score, total)
+                    store.recordCurrencyResult(score, total)
+                    screen = Screen.Result(s.label, score, total, mistakes, xpGained = gained) {
+                        screen = Screen.CurrencySession(s.mode, s.category, s.count, s.label)
+                    }
+                }
+            )
+        }
+
+        Screen.GoldMenu -> GoldMenuScreen(
+            best = goldBest,
+            onBack = { screen = Screen.Home },
+            onReference = { screen = Screen.GoldReference },
+            onStart = { mode, category, count, label ->
+                screen = Screen.GoldSession(mode, category, count, label)
+            }
+        )
+
+        Screen.GoldReference -> GoldReferenceScreen(onBack = { screen = Screen.GoldMenu })
+
+        is Screen.GoldSession -> {
+            val questions = remember {
+                when (s.mode) {
+                    GoldMode.INSTRUMENTS -> buildGoldInstrumentDrill()
+                    GoldMode.MECHANISMS -> buildGoldMechanismDrill()
+                    GoldMode.BANK -> buildGoldQuiz(s.count, s.category)
+                }
+            }
+            QuizScreen(
+                title = s.label,
+                promptPrefix = when (s.mode) {
+                    GoldMode.INSTRUMENTS -> "Как работает этот инструмент?"
+                    GoldMode.MECHANISMS -> "Что означает этот термин?"
+                    GoldMode.BANK -> "Выберите один вариант ответа"
+                },
+                questions = questions,
+                onBack = { screen = Screen.GoldMenu },
+                isLearned = { false },
+                onCorrect = {},
+                onFinish = { score, total, mistakes ->
+                    val gained = store.awardQuiz(score, total)
+                    store.recordGoldResult(score, total)
+                    screen = Screen.Result(s.label, score, total, mistakes, xpGained = gained) {
+                        screen = Screen.GoldSession(s.mode, s.category, s.count, s.label)
+                    }
+                }
+            )
+        }
+
         is Screen.Result -> ResultScreen(
             title = s.title,
             score = s.score,
@@ -386,6 +509,7 @@ fun BondsFlashCardsApp() {
             onRestart = s.restart,
             onHome = { screen = Screen.Home }
         )
+    }
     }
     }
 }

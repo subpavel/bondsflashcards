@@ -31,6 +31,14 @@ class LearningStore(context: Context) {
     /** Лучший результат тренировки по МСФО и РСБУ в процентах или [NO_RESULT]. */
     val reportBest: StateFlow<Int> = _reportBest
 
+    private val _currencyBest = MutableStateFlow(prefs.getInt(KEY_CURRENCY_BEST, NO_RESULT))
+    /** Лучший результат по валютным облигациям в процентах или [NO_RESULT]. */
+    val currencyBest: StateFlow<Int> = _currencyBest
+
+    private val _goldBest = MutableStateFlow(prefs.getInt(KEY_GOLD_BEST, NO_RESULT))
+    /** Лучший результат по золотым облигациям в процентах или [NO_RESULT]. */
+    val goldBest: StateFlow<Int> = _goldBest
+
     private val _player = MutableStateFlow(loadPlayer())
     /** Опыт, уровень и серия занятий. */
     val player: StateFlow<PlayerState> = _player
@@ -150,6 +158,14 @@ class LearningStore(context: Context) {
     fun recordReportResult(score: Int, total: Int): Int =
         recordBest(KEY_REPORT_BEST, _reportBest, score, total)
 
+    /** То же самое для тренировки по валютным облигациям. */
+    fun recordCurrencyResult(score: Int, total: Int): Int =
+        recordBest(KEY_CURRENCY_BEST, _currencyBest, score, total)
+
+    /** То же самое для тренировки по золотым облигациям. */
+    fun recordGoldResult(score: Int, total: Int): Int =
+        recordBest(KEY_GOLD_BEST, _goldBest, score, total)
+
     private fun recordBest(key: String, flow: MutableStateFlow<Int>, score: Int, total: Int): Int {
         val percent = if (total <= 0) 0 else score * 100 / total
         if (percent > flow.value) {
@@ -165,6 +181,8 @@ class LearningStore(context: Context) {
         const val KEY_OFZ_BEST = "ofz_best_percent"
         const val KEY_VDO_BEST = "vdo_best_percent"
         const val KEY_REPORT_BEST = "report_best_percent"
+        const val KEY_CURRENCY_BEST = "currency_best_percent"
+        const val KEY_GOLD_BEST = "gold_best_percent"
         const val KEY_XP = "player_xp"
         const val KEY_STREAK = "player_streak"
         const val KEY_LAST_DAY = "player_last_day"
