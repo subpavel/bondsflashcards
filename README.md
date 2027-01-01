@@ -3,7 +3,15 @@
 Android-приложение для изучения облигаций: тесты с пояснениями, флеш-карты, справочники и
 геймификация. Учебный офлайн-тренажёр по российскому долговому рынку.
 
-![Главная](docs/screenshots/01-home.png)
+[Скачать APK из Releases](https://github.com/subpavel/bondsflashcards/releases)
+
+<table>
+<tr>
+  <td align="center"><b>Учебный маршрут</b><br><img src="docs/screenshots/v4/01-home.png" width="240" alt="Главная: урок дня и семь учебных этапов"></td>
+  <td align="center"><b>Урок дня</b><br><img src="docs/screenshots/v4/02-lesson.png" width="240" alt="Вопрос о номинале с четырьмя вариантами ответа"></td>
+  <td align="center"><b>Разбор ошибки</b><br><img src="docs/screenshots/v4/03-feedback.png" width="240" alt="Неверный и правильный ответы с пояснением"></td>
+</tr>
+</table>
 
 ## Учебный маршрут (версия 4)
 
@@ -35,15 +43,24 @@ Android-приложение для изучения облигаций: тес�
 | Линкеры | ОФЗ-ИН и разбор ВЭБ.РФ ПБО-002Р-58, реальная доходность и breakeven — 40 вопросов |
 | МСФО и РСБУ | Формы и стандарты, коэффициенты, EBITDA, красные флаги — 50 вопросов |
 | Теория облигаций | Дюрация, доходность, ОФЗ, линкеры, налоги, оферты — 50 вопросов |
-| Эмитенты по секторам | 862 исходные записи в 36 секторах (дубли исключаются из обучения): викторины в обе стороны и сопоставление пар |
+| Эмитенты по секторам | 857 уникальных позиций в 36 секторах (1714 учебных карточек в обе стороны), викторины и сопоставление пар |
 
-## Скриншоты
+## Скриншоты v4
 
-| Главная | Тест | Справочник |
-|---|---|---|
-| ![Главная](docs/screenshots/01-home.png) | ![Тест](docs/screenshots/02-quiz.png) | ![Справочник](docs/screenshots/03-reference.png) |
-| **Уровень и опыт** | **Флеш-карты** | **Тёмная тема** |
-| ![Прогресс](docs/screenshots/05-progress.png) | ![Флеш-карты](docs/screenshots/06-cards.png) | ![Тёмная тема](docs/screenshots/08-dark.png) |
+Настоящие экраны приложения 4.0, снятые на чистом Android-эмуляторе в ходе урока из 12 вопросов: 11 верных ответов, одна разобранная ошибка, результат 38 XP. Это не макеты.
+
+<table>
+<tr>
+  <td align="center"><b>Результат урока</b><br><img src="docs/screenshots/v4/04-result.png" width="245" alt="91 процент и разбор ошибок"></td>
+  <td align="center"><b>Урок завершён</b><br><img src="docs/screenshots/v4/05-completed.png" width="245" alt="Выполненный урок и прогресс тем"></td>
+</tr>
+<tr>
+  <td align="center"><b>Опыт и уровни</b><br><img src="docs/screenshots/v4/06-progress.png" width="245" alt="Уровень, серия, XP и правила начисления"></td>
+  <td align="center"><b>Тёмная тема</b><br><img src="docs/screenshots/v4/07-dark.png" width="245" alt="Главная после урока в тёмной теме"></td>
+</tr>
+</table>
+
+Для повторного получения скриншотов запустите в GitHub Actions workflow **Capture Android screenshots**. Скрипт `scripts/capture_screenshots.py` проходит этот урок на установленном APK в эмуляторе, а изображения доступны в артефакте `bonds-v4-real-screenshots`.
 
 ## Стек
 
