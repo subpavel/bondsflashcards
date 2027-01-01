@@ -130,4 +130,24 @@ class SectorDataTest {
         )
         assertEquals(3, buildDeck(sectors, 10).size)
     }
+    @Test
+    fun reverseQuizNeverContainsSecondCorrectIssuer() {
+        val sectors = listOf(Sector("Банки", listOf("Сбер", "ВТБ", "Альфа")),
+            Sector("Транспорт", listOf("РЖД", "Аэрофлот")), Sector("Торговля", listOf("Лента", "Х5")))
+        val memberships = sectors.associate { it.name to it.issuers.toSet() }
+        repeat(50) {
+            buildSectorIssuerQuiz(sectors, 20).forEach { q ->
+                assertEquals(listOf(q.options[q.correctIndex]), q.options.filter { it in memberships.getValue(q.prompt) })
+            }
+        }
+    }
+
+    @Test
+    fun duplicateAndAmbiguousIssuersAreNotCountedAsUniqueCards() {
+        val groups = listOf(Sector("A", listOf("Same", "Same", "Ambiguous")),
+            Sector("B", listOf("Ambiguous", "Other")))
+        assertEquals(4, allIssuers(groups).size)
+        assertTrue(buildIssuerSectorQuiz(groups, 20).none { it.issuer == "Ambiguous" })
+        assertTrue(buildMatchRound(groups, 20).none { it.issuer == "Ambiguous" })
+    }
 }

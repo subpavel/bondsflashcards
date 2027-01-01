@@ -3,6 +3,7 @@ package com.example.bondsflashcards.data
 import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -44,5 +45,28 @@ class LearningStoreTest {
 
         val second = LearningStore(context)
         assertTrue(second.isLearned("Сбербанк"))
+    }
+    @Test
+    fun dailyPlanPersistsAndCannotBeFarmedByRestarting() {
+        val store = LearningStore(context)
+        val cards = dailyCurriculum(emptyList())
+        val day = 20000L
+        val plan = dailyPlan(cards, emptyMap(), day)
+        store.saveDailyPlan(plan, day)
+        assertEquals(plan, store.savedDailyPlan(cards, day))
+        assertEquals(0, store.registerVisit())
+        assertEquals(0, store.finishDailyLesson(day))
+        val first = plan.first()
+        assertEquals(3, store.recordDailyAnswer(first.id, true, day))
+        assertEquals(0, store.recordDailyAnswer(first.id, true, day))
+        val reopened = LearningStore(context)
+        assertEquals(plan, reopened.savedDailyPlan(cards, day))
+        assertEquals(0, reopened.recordDailyAnswer(first.id, true, day))
+        plan.drop(1).forEach { reopened.recordDailyAnswer(it.id, true, day) }
+        assertEquals(5, reopened.finishDailyLesson(day))
+        assertEquals(0, reopened.finishDailyLesson(day))
+        assertEquals(0, reopened.recordDailyAnswer(first.id, true, day))
+        assertTrue(reopened.dailyCompleted(day))
+        assertEquals(1, reopened.player.value.streakDays)
     }
 }
