@@ -33,3 +33,30 @@ jobs:
           name: bonds-flashcards-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+  release:
+    name: Publish Android debug prerelease
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: android
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: bonds-flashcards-debug-apk
+          path: release-apk
+      - name: Publish APK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK="release-apk/app-debug.apk"
+          test -s "$APK"
+          TAG="android-debug-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" "$APK#Bonds Flash Cards (Android debug APK)" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Bonds Flash Cards Android debug #${GITHUB_RUN_NUMBER}" \
+            --notes "Automated test build. Unit tests and Android build passed. Debug-signed APK; not a production release." \
+            --prerelease
