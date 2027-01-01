@@ -1,10 +1,5 @@
 name: Capture Android screenshots
 on:
-  push:
-    branches: [dot/v4-screenshots]
-    paths:
-      - '.github/workflows/screenshots.yml'
-      - 'scripts/capture_screenshots.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -50,24 +45,3 @@ jobs:
           name: bonds-v4-real-screenshots
           path: screenshots/*.png
           if-no-files-found: error
-  record:
-    needs: capture
-    if: github.event_name == 'push' && github.ref == 'refs/heads/dot/v4-screenshots'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: bonds-v4-real-screenshots
-          path: docs/screenshots/v4
-      - name: Commit screenshots to documentation branch
-        run: |
-          test "$(find docs/screenshots/v4 -maxdepth 1 -name '*.png' | wc -l)" -eq 7
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add docs/screenshots/v4/*.png
-          git diff --cached --quiet && exit 0
-          git commit -m 'Record actual v4 emulator screenshots'
-          git push origin HEAD:dot/v4-screenshots
