@@ -2,6 +2,8 @@ package com.example.bondsflashcards.data
 
 import android.content.Context
 import java.util.Calendar
+import org.json.JSONObject
+import org.json.JSONArray
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -43,6 +45,8 @@ class LearningStore(context: Context) {
     /** Лучший результат по линкерам в процентах или [NO_RESULT]. */
     val linkerBest: StateFlow<Int> = _linkerBest
 
+    private val _reviews = MutableStateFlow(loadReviews())
+    val reviews: StateFlow<Map<String, ReviewState>> = _reviews
     private val _player = MutableStateFlow(loadPlayer())
     /** Опыт, уровень и серия занятий. */
     val player: StateFlow<PlayerState> = _player
@@ -67,8 +71,8 @@ class LearningStore(context: Context) {
         _flags.value.filterKeys { isLearned(it) }.keys
 
     /**
-     * Отмечает верный ответ по позиции. Возвращает true, если позиция стала выученной
-     * именно сейчас: за это начисляется опыт.
+     * Исторические флаги старого каталога сохраняются для совместимости;
+     * новый учебный прогресс считается из daily_reviews_v1.
      */
     fun markCorrect(issuer: String, direction: Int): Boolean {
         val current = _flags.value[issuer] ?: 0
@@ -79,7 +83,6 @@ class LearningStore(context: Context) {
         prefs.edit().putStringSet(KEY_ENTRIES, persisted).apply()
         val learned = (updated and ISSUER_LEARNED) == ISSUER_LEARNED &&
             (current and ISSUER_LEARNED) != ISSUER_LEARNED
-        if (learned) award(XP_LEARNED, task = false)
         return learned
     }
 
@@ -89,59 +92,119 @@ class LearningStore(context: Context) {
         val sameDay = prefs.getLong(KEY_TODAY_DAY, Long.MIN_VALUE) == dayKey(0)
         return PlayerState(
             xp = prefs.getInt(KEY_XP, 0),
-            streakDays = prefs.getInt(KEY_STREAK, 0),
+            streakDays = if (prefs.contains(KEY_DAILY_COMPLETED)) {
+                val last = prefs.getLong(KEY_DAILY_COMPLETED, Long.MIN_VALUE)
+                if (last == dayKey(0) || last == dayKey(-1)) prefs.getInt(KEY_DAILY_STREAK, 0) else 0
+            } else 0,
             todayXp = if (sameDay) prefs.getInt(KEY_TODAY_XP, 0) else 0,
             todayTasks = if (sameDay) prefs.getInt(KEY_TODAY_TASKS, 0) else 0,
         )
     }
 
-    private fun award(amount: Int, task: Boolean): Int {
-        if (amount <= 0) return 0
-        val today = dayKey(0)
-        val sameDay = prefs.getLong(KEY_TODAY_DAY, Long.MIN_VALUE) == today
+    /** Свободная практика не начисляет XP, чтобы не поощрять повторение лёгких тестов. */
+    fun awardQuiz(correct: Int, total: Int): Int = quizXp(correct, total)
+    fun awardCards(correct: Int, total: Int): Int = cardsXp(correct, total)
+    fun awardMatch(attempts: Int, pairs: Int): Int = matchXp(attempts, pairs)
+
+    /** Простой запуск приложения теперь не продлевает учебную серию. */
+    fun registerVisit(): Int = 0
+
+    fun currentDay(): Long = dayKey(0)
+
+    fun dailyCompleted(day: Long = currentDay()): Boolean =
+        prefs.getLong(KEY_DAILY_COMPLETED, Long.MIN_VALUE) == day
+
+
+    fun savedDailyPlan(cards: List<DailyCard>, day: Long): List<DailyCard>? {
+        if (prefs.getLong(KEY_PLAN_DAY, Long.MIN_VALUE) != day) return null
+        val byId = cards.associateBy { it.id }
+        val ids = runCatching { JSONArray(prefs.getString(KEY_PLAN_IDS, "[]")) }.getOrNull() ?: return null
+        return (0 until ids.length()).mapNotNull { byId[ids.getString(it)]?.let { card -> shuffleDailyCard(card, day) } }.takeIf { it.isNotEmpty() }
+    }
+
+    /** Keep the day's exact set stable when the app is closed or a learner takes a break. */
+    fun saveDailyPlan(cards: List<DailyCard>, day: Long) {
+        if (cards.isEmpty() || prefs.getLong(KEY_PLAN_DAY, Long.MIN_VALUE) == day) return
+        val ids = JSONArray().apply { cards.forEach { put(it.id) } }
+        prefs.edit().putString(KEY_PLAN_IDS, ids.toString()).putLong(KEY_PLAN_DAY, day).apply()
+    }
+
+    private fun loadReviews(): Map<String, ReviewState> = runCatching {
+        val json = JSONObject(prefs.getString(KEY_REVIEWS, "{}") ?: "{}")
+        json.keys().asSequence().associateWith { key ->
+            val row = json.getJSONObject(key)
+            ReviewState(
+                dueDay = row.getLong("due"), lastDay = row.getLong("last"),
+                correctDays = row.getInt("correctDays"), lapses = row.getInt("lapses"),
+                lastCorrect = row.getBoolean("lastCorrect"), everCorrect = row.optBoolean("everCorrect"),
+            )
+        }
+    }.getOrElse { emptyMap() }
+
+    private fun encodeReviews(rows: Map<String, ReviewState>): String = JSONObject().apply {
+        rows.forEach { (id, row) ->
+            put(id, JSONObject().apply {
+                put("due", row.dueDay); put("last", row.lastDay)
+                put("correctDays", row.correctDays); put("lapses", row.lapses)
+                put("lastCorrect", row.lastCorrect); put("everCorrect", row.everCorrect)
+            })
+        }
+    }.toString()
+
+    /** Все попытки сохраняются сразу; XP начисляется только за новые/положенные к повторению ответы. */
+    @Synchronized
+    fun recordDailyAnswer(id: String, correct: Boolean, day: Long): Int {
+        if (id.isBlank() || dailyCompleted(day) || day < prefs.getLong(KEY_DAILY_COMPLETED, Long.MIN_VALUE)) return 0
+        val planned = runCatching { JSONArray(prefs.getString(KEY_PLAN_IDS, "[]")) }.getOrNull() ?: return 0
+        if (prefs.getLong(KEY_PLAN_DAY, Long.MIN_VALUE) != day || (0 until planned.length()).none { planned.getString(it) == id }) return 0
+        val update = reviewAnswer(_reviews.value[id], correct, day)
+        val nextRows = _reviews.value + (id to update.state)
         val current = _player.value
+        val sameDay = prefs.getLong(KEY_TODAY_DAY, Long.MIN_VALUE) == day
         val next = current.copy(
-            xp = current.xp + amount,
-            todayXp = (if (sameDay) current.todayXp else 0) + amount,
-            todayTasks = (if (sameDay) current.todayTasks else 0) + if (task) 1 else 0,
+            xp = (current.xp.toLong() + update.xp).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+            todayXp = (if (sameDay) current.todayXp else 0) + update.xp,
+            todayTasks = if (sameDay) current.todayTasks else 0,
         )
+        prefs.edit().putString(KEY_REVIEWS, encodeReviews(nextRows))
+            .putInt(KEY_XP, next.xp).putInt(KEY_TODAY_XP, next.todayXp)
+            .putInt(KEY_TODAY_TASKS, next.todayTasks).putLong(KEY_TODAY_DAY, day).apply()
+        _reviews.value = nextRows
         _player.value = next
-        prefs.edit()
-            .putInt(KEY_XP, next.xp)
-            .putInt(KEY_TODAY_XP, next.todayXp)
-            .putInt(KEY_TODAY_TASKS, next.todayTasks)
-            .putLong(KEY_TODAY_DAY, today)
-            .apply()
+        return update.xp
+    }
+
+    /** Завершение урока засчитывается только один раз в локальный календарный день. */
+    @Synchronized
+    fun finishDailyLesson(day: Long): Int {
+        if (dailyCompleted(day)) return 0
+        val planned = runCatching { JSONArray(prefs.getString(KEY_PLAN_IDS, "[]")) }.getOrNull() ?: return 0
+        if (prefs.getLong(KEY_PLAN_DAY, Long.MIN_VALUE) != day || planned.length() == 0 ||
+            (0 until planned.length()).any { _reviews.value[planned.getString(it)]?.lastDay != day }) return 0
+        val last = prefs.getLong(KEY_DAILY_COMPLETED, Long.MIN_VALUE)
+        if (day < last) return 0
+        val streak = advanceStreak(last, prefs.getInt(KEY_DAILY_STREAK, 0), day)
+        val amount = XP_DAILY
+        val current = _player.value
+        val sameDay = prefs.getLong(KEY_TODAY_DAY, Long.MIN_VALUE) == day
+        val next = current.copy(
+            xp = (current.xp.toLong() + amount).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+            streakDays = streak, todayXp = (if (sameDay) current.todayXp else 0) + amount,
+            todayTasks = 1,
+        )
+        prefs.edit().putLong(KEY_DAILY_COMPLETED, day).putInt(KEY_DAILY_STREAK, streak)
+            .putInt(KEY_XP, next.xp).putInt(KEY_TODAY_XP, next.todayXp)
+            .putInt(KEY_TODAY_TASKS, next.todayTasks).putLong(KEY_TODAY_DAY, day).apply()
+        _player.value = next
         return amount
     }
 
-    /** Опыт за завершённый тест. */
-    fun awardQuiz(correct: Int, total: Int): Int = award(quizXp(correct, total), task = true)
-
-    /** Опыт за раунд флеш-карточек. */
-    fun awardCards(correct: Int, total: Int): Int = award(cardsXp(correct, total), task = true)
-
-    /** Опыт за раунд сопоставления. */
-    fun awardMatch(attempts: Int, pairs: Int): Int = award(matchXp(attempts, pairs), task = true)
-
-    /**
-     * Отмечает заход в приложение: первый раз за день даёт опыт и продлевает серию.
-     * Возвращает начисленный опыт (0, если сегодня уже заходили).
-     */
-    fun registerVisit(): Int {
-        val today = dayKey(0)
-        val last = prefs.getLong(KEY_LAST_DAY, Long.MIN_VALUE)
-        if (last == today) return 0
-        val streak = if (last == dayKey(-1)) prefs.getInt(KEY_STREAK, 0) + 1 else 1
-        prefs.edit().putLong(KEY_LAST_DAY, today).putInt(KEY_STREAK, streak).apply()
-        _player.value = _player.value.copy(streakDays = streak)
-        return award(XP_DAILY + streakBonus(streak), task = false)
-    }
-
+    /** Epoch day in local time; works before and after the year changes. */
     private fun dayKey(offsetDays: Int): Long {
         val calendar = Calendar.getInstance()
         calendar.add(Calendar.DAY_OF_YEAR, offsetDays)
-        return calendar.get(Calendar.YEAR) * 1000L + calendar.get(Calendar.DAY_OF_YEAR)
+        val millis = calendar.timeInMillis
+        return Math.floorDiv(millis + calendar.timeZone.getOffset(millis), 86_400_000L)
     }
 
     // ── Лучшие результаты ─────────────────────────────────────────────────────
@@ -185,6 +248,11 @@ class LearningStore(context: Context) {
 
     private companion object {
         const val KEY_ENTRIES = "entries"
+        const val KEY_PLAN_DAY = "daily_plan_day"
+        const val KEY_PLAN_IDS = "daily_plan_ids"
+        const val KEY_REVIEWS = "daily_reviews_v1"
+        const val KEY_DAILY_COMPLETED = "daily_completed_epoch_day"
+        const val KEY_DAILY_STREAK = "daily_study_streak"
         const val KEY_THEORY_BEST = "theory_best_percent"
         const val KEY_OFZ_BEST = "ofz_best_percent"
         const val KEY_VDO_BEST = "vdo_best_percent"

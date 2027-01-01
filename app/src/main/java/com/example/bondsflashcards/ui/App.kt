@@ -7,15 +7,15 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import com.example.bondsflashcards.data.DIR_ISSUER_TO_SECTOR
-import com.example.bondsflashcards.data.DIR_SECTOR_TO_ISSUER
+import com.example.bondsflashcards.data.DailyCard
+import com.example.bondsflashcards.data.dailyCurriculum
+import com.example.bondsflashcards.data.dailyPlan
 import com.example.bondsflashcards.data.CurrencyMode
 import com.example.bondsflashcards.data.GoldMode
 import com.example.bondsflashcards.data.LinkerMode
@@ -50,8 +50,6 @@ import com.example.bondsflashcards.data.buildVdoMechanismDrill
 import com.example.bondsflashcards.data.buildVdoQuiz
 import com.example.bondsflashcards.data.buildVdoRatingDrill
 import com.example.bondsflashcards.data.loadSectors
-import com.example.bondsflashcards.data.ofzIssueGroups
-import com.example.bondsflashcards.data.reportLearningGroups
 
 private const val QUIZ_SIZE = 10
 private const val MATCH_SIZE = 5
@@ -64,7 +62,8 @@ sealed interface Screen {
     data object SectorTraining : Screen
     data object QuizIssuer : Screen
     data object QuizSector : Screen
-    data object Match : Screen
+    data class Match(val round: Int = 0) : Screen
+    data class DailySession(val cards: List<DailyCard>, val day: Long) : Screen
     data object EmitterCards : Screen
     data object OfzCards : Screen
     data object TheoryMenu : Screen
@@ -130,15 +129,19 @@ sealed interface Screen {
 @Composable
 fun BondsFlashCardsApp() {
     val context = LocalContext.current
-    // Сектора эмитентов, выпуски ОФЗ и группы по отчётности: и обучение, и тесты, и карточки.
-    val sectors = remember { context.loadSectors() + ofzIssueGroups() + reportLearningGroups() }
+    // Каталог эмитентов не смешивается с выпусками ОФЗ или терминами отчётности.
+    val sectors = remember { context.loadSectors().map { it.copy(issuers = it.issuers.distinct()) } }
+    val curriculum = remember(sectors) { dailyCurriculum(sectors) }
     val store = remember { LearningStore(context) }
-    val flags by store.flags.collectAsState()
+    val reviews by store.reviews.collectAsState()
     var screen by remember { mutableStateOf<Screen>(Screen.Home) }
 
-    val totalCount = sectors.sumOf { it.issuers.size }
-    val learnedCount = sectors.sumOf { sector -> sector.issuers.count { store.isLearned(it) } }
-    val learnedNames = remember(flags) { store.learnedNames() }
+    val totalCount = curriculum.map { it.question.issuer }.filter { it.isNotBlank() }.distinct().size
+    val learnedNames = remember(reviews, curriculum) {
+        curriculum.filter { it.question.issuer.isNotBlank() }.groupBy { it.question.issuer }
+            .filterValues { cards -> cards.size >= 2 && cards.all { reviews[it.id]?.mastered == true } }.keys
+    }
+    val learnedCount = learnedNames.size
     val theoryBest by store.theoryBest.collectAsState()
     val ofzBest by store.ofzBest.collectAsState()
     val vdoBest by store.vdoBest.collectAsState()
@@ -148,8 +151,11 @@ fun BondsFlashCardsApp() {
     val linkerBest by store.linkerBest.collectAsState()
     val player by store.player.collectAsState()
 
-    // Ежедневный опыт и серия дней: начисляются один раз при заходе в приложение.
-    LaunchedEffect(Unit) { store.registerVisit() }
+    // Clock checked whenever the user navigates back, or on first launch.
+    val day = store.currentDay()
+    val suggestedPlan = remember(curriculum, reviews, day) { dailyPlan(curriculum, reviews, day) }
+    val plan = store.savedDailyPlan(curriculum, day) ?: suggestedPlan
+    val completed = store.dailyCompleted(day)
 
     CompositionLocalProvider(
         LocalPlayerLevel provides player.playerLevel,
@@ -184,8 +190,40 @@ fun BondsFlashCardsApp() {
             onGold = { screen = Screen.GoldMenu },
             onLinker = { screen = Screen.LinkerMenu },
             onEmitterCards = { screen = Screen.EmitterCards },
-            onOfzCards = { screen = Screen.OfzCards }
+            onOfzCards = { screen = Screen.OfzCards },
+            dailyTitle = curriculum.groupBy { it.lesson }.entries.firstOrNull { (_, cards) ->
+                cards.any { reviews[it.id]?.everCorrect != true }
+            }?.key ?: "Повторение",
+            dailyStageProgress = curriculum.groupBy { it.lesson }.map { (lesson, cards) ->
+                Triple(lesson, cards.count { reviews[it.id]?.everCorrect == true }, cards.size)
+            },
+            dailyCompleted = completed,
+            onDailyLesson = {
+                if (!completed && plan.isNotEmpty()) {
+                    store.saveDailyPlan(plan, day)
+                    val remaining = plan.filter { reviews[it.id]?.lastDay != day }
+                    if (remaining.isEmpty()) {
+                        store.finishDailyLesson(day)
+                    } else {
+                        screen = Screen.DailySession(remaining, day)
+                    }
+                }
+            }
         )
+
+        is Screen.DailySession -> {
+            var gained by remember(s) { mutableStateOf(0) }
+            DailyLessonScreen(
+                title = "Урок дня",
+                questions = s.cards.map { it.question },
+                onBack = { screen = Screen.Home },
+                onAnswer = { question, correct -> gained += store.recordDailyAnswer(question.id, correct, s.day) },
+                onFinish = { score, total, mistakes ->
+                    if (total > 0) gained += store.finishDailyLesson(s.day)
+                    screen = Screen.Result("Урок дня", score, total, mistakes, xpGained = gained) { screen = Screen.Home }
+                }
+            )
+        }
 
         Screen.Browse -> BrowseScreen(
             sectors = sectors,
@@ -199,7 +237,7 @@ fun BondsFlashCardsApp() {
             onBack = { screen = Screen.Home },
             onQuizIssuer = { screen = Screen.QuizIssuer },
             onQuizSector = { screen = Screen.QuizSector },
-            onMatch = { screen = Screen.Match }
+            onMatch = { screen = Screen.Match() }
         )
 
         Screen.QuizIssuer -> {
@@ -209,8 +247,8 @@ fun BondsFlashCardsApp() {
                 promptPrefix = "К какому сектору относится эмитент?",
                 questions = questions,
                 onBack = { screen = Screen.SectorTraining },
-                isLearned = store::isLearned,
-                onCorrect = { store.markCorrect(it, DIR_ISSUER_TO_SECTOR) },
+                isLearned = { it in learnedNames },
+                onCorrect = {},
                 onFinish = { score, total, mistakes ->
                     val gained = store.awardQuiz(score, total)
                     screen = Screen.Result(
@@ -227,8 +265,8 @@ fun BondsFlashCardsApp() {
                 promptPrefix = "Какой эмитент относится к этому сектору?",
                 questions = questions,
                 onBack = { screen = Screen.SectorTraining },
-                isLearned = store::isLearned,
-                onCorrect = { store.markCorrect(it, DIR_SECTOR_TO_ISSUER) },
+                isLearned = { it in learnedNames },
+                onCorrect = {},
                 onFinish = { score, total, mistakes ->
                     val gained = store.awardQuiz(score, total)
                     screen = Screen.Result(
@@ -238,12 +276,12 @@ fun BondsFlashCardsApp() {
             )
         }
 
-        Screen.Match -> {
-            val items = remember { buildMatchRound(sectors, MATCH_SIZE) }
+        is Screen.Match -> {
+            val items = remember(s) { buildMatchRound(sectors, MATCH_SIZE) }
             MatchScreen(
                 items = items,
                 onBack = { screen = Screen.SectorTraining },
-                onRestart = { screen = Screen.Match },
+                onRestart = { screen = Screen.Match(s.round + 1) },
                 onHome = { screen = Screen.Home },
                 onComplete = { attempts, pairs -> store.awardMatch(attempts, pairs) }
             )

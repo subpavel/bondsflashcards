@@ -148,14 +148,58 @@ fun HomeScreen(
     onLinker: () -> Unit,
     onEmitterCards: () -> Unit,
     onOfzCards: () -> Unit,
+    onDailyLesson: (() -> Unit)? = null,
+    dailyTitle: String = "Урок дня",
+    dailyCompleted: Boolean = false,
+    dailyStageProgress: List<Triple<String, Int, Int>> = emptyList(),
 ) {
     val colors = LocalAppColors.current
-    AppScaffold(title = "Эмитенты и секторы") { padding ->
+    AppScaffold(title = "Тренажёр облигаций") { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = ScreenPadding,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            if (onDailyLesson != null) {
+                item { SectionHeader("Ваш учебный маршрут") }
+                item {
+                    if (dailyCompleted) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = colors.successContainer,
+                            shape = MaterialTheme.shapes.medium,
+                        ) {
+                            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(AppIcons.CheckCircle, contentDescription = null, tint = colors.onSuccessContainer)
+                                Spacer(Modifier.width(12.dp))
+                                Column {
+                                    Text("Урок дня выполнен!", style = MaterialTheme.typography.titleMedium, color = colors.onSuccessContainer)
+                                    Text("Продолжите завтра или закрепите знания в свободной практике.", style = MaterialTheme.typography.bodySmall, color = colors.onSuccessContainer)
+                                }
+                            }
+                        }
+                    } else {
+                        MenuCard(
+                            title = "Урок дня: $dailyTitle",
+                            description = "Около 10 минут · вопросы и повторение · пояснения после ответов",
+                            icon = AppIcons.Star,
+                            tint = colors.theory,
+                            tintContainer = colors.theoryContainer,
+                            onClick = onDailyLesson,
+                        )
+                    }
+                }
+                if (dailyStageProgress.isNotEmpty()) item {
+                    GroupedRowsCard(
+                        items = dailyStageProgress.map { (name, learned, total) ->
+                            GroupedItem(name, "$learned/$total", highlighted = learned < total && name == dailyTitle) {}
+                        },
+                        clickable = false,
+                    )
+                    Text("Вопросы с верным ответом. Закрепление проверяется позже по графику повторений.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             item {
                 HeroCard(
                     learned = learnedCount,
@@ -169,7 +213,7 @@ fun HomeScreen(
             item {
                 MenuCard(
                     title = "Все сектора и эмитенты",
-                    description = "Справочник: эмитенты, выпуски ОФЗ, формы МСФО и РСБУ",
+                    description = "Справочник компаний по отраслям",
                     icon = AppIcons.Grid,
                     tint = colors.sector,
                     tintContainer = colors.sectorContainer,
@@ -177,7 +221,7 @@ fun HomeScreen(
                 )
             }
 
-            item { SectionHeader("Тренировки") }
+            item { SectionHeader("Свободная практика") }
             item {
                 MenuCard(
                     title = "ОФЗ",
@@ -261,15 +305,14 @@ fun HomeScreen(
                 )
             }
 
-            item { SectionHeader("Проверка теории") }
+            item { SectionHeader("Справочная теория") }
             item {
                 MenuCard(
                     title = "Теория облигаций",
-                    description = "Дюрация, доходность, налоги, оферты",
+                    description = "Дюрация, доходность, налоги, оферты. По желанию, без XP",
                     icon = AppIcons.Book,
                     tint = colors.theory,
                     tintContainer = colors.theoryContainer,
-                    best = theoryBest.takeIf { it != NO_RESULT },
                     onClick = onTheory,
                 )
             }
@@ -407,54 +450,36 @@ private fun FlashCardEntry(
 
 // ————————————————————————————— Меню теории —————————————————————————————
 
+/** Справочник по теории: можно открыть в любой момент, не требуется для уроков. */
 @Composable
 fun TheoryMenuScreen(
     best: Int,
     onBack: () -> Unit,
     onStart: (topic: String?, count: Int, label: String) -> Unit,
 ) {
-    val colors = LocalAppColors.current
-    val total = theoryQuestions.size
-    AppScaffold("Проверка теории", onBack = onBack) { padding ->
+    AppScaffold("Справочник по теории", onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = ScreenPadding,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            item {
-                IntroText(
-                    "Дюрация, доходность к погашению, ОФЗ, линкеры, золотые облигации, " +
-                        "кредитный риск и налоги — без формул ради формул.",
-                    best = best,
-                )
-            }
-            item {
-                MenuCard(
-                    title = "Все вопросы",
-                    description = "$total вопросов в случайном порядке",
-                    icon = AppIcons.CheckCircle,
-                    tint = colors.theory,
-                    tintContainer = colors.theoryContainer,
-                    onClick = { onStart(null, total, "Теория: все вопросы") },
-                )
-            }
-            item {
-                MenuCard(
-                    title = "Быстрый тест",
-                    description = "$THEORY_QUICK_COUNT случайных вопросов из всех тем",
-                    icon = AppIcons.Bolt,
-                    tint = colors.theory,
-                    tintContainer = colors.theoryContainer,
-                    onClick = { onStart(null, THEORY_QUICK_COUNT, "Теория: быстрый тест") },
-                )
-            }
-            item { SectionHeader("По темам") }
-            item {
-                GroupedRowsCard(
-                    items = theoryTopicSizes().map { (topic, size) ->
-                        GroupedItem(topic, "$size вопр.") { onStart(topic, size, "Теория: $topic") }
-                    },
-                )
+            item { IntroText("Откройте теорию, когда нужна подсказка. Это справочник, а не обязательный урок — опыт не начисляется.", best = NO_RESULT) }
+            theoryQuestions.groupBy { it.topic }.forEach { (topic, questions) ->
+                item { SectionHeader(topic) }
+                items(questions) { question ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.surfaceContainerHigh),
+                    ) {
+                        Column(Modifier.padding(14.dp)) {
+                            Text(question.prompt, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(6.dp))
+                            Text(question.explanation, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
             }
         }
     }
@@ -1377,8 +1402,8 @@ fun ProgressScreen(player: PlayerState, onBack: () -> Unit) {
             }
             item {
                 Text(
-                    "Опыт начисляется один раз за завершённое задание. Ошибки опыт не отнимают: " +
-                        "важно дойти до конца и разобрать ошибки.",
+                    "XP начисляется за новые правильные ответы, повторения по графику и завершение урока дня. " +
+                        "Ошибки не отнимают опыт; свободная практика и справочник не начисляют XP.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1640,15 +1665,30 @@ fun QuizScreen(
     isLearned: (String) -> Boolean,
     onCorrect: (String) -> Unit,
     onFinish: (score: Int, total: Int, mistakes: List<Mistake>) -> Unit,
+    onAnswer: (question: Question, correct: Boolean) -> Unit = { _, _ -> },
+    daily: Boolean = false,
 ) {
     val colors = LocalAppColors.current
     AppScaffold(title, onBack = onBack) { padding ->
-        var index by remember { mutableStateOf(0) }
-        var selected by remember { mutableStateOf<Int?>(null) }
-        var score by remember { mutableStateOf(0) }
-        val mistakes = remember { mutableListOf<Mistake>() }
+        if (questions.isEmpty()) {
+            Column(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.Center) {
+                Text("Нет доступных вопросов", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(16.dp))
+                PrimaryButton(text = "Назад", onClick = onBack)
+            }
+            return@AppScaffold
+        }
+        var index by remember(questions) { mutableStateOf(0) }
+        var selected by remember(questions) { mutableStateOf<Int?>(null) }
+        var score by remember(questions) { mutableStateOf(0) }
+        var finished by remember(questions) { mutableStateOf(false) }
+        val mistakes = remember(questions) { mutableListOf<Mistake>() }
         val question = questions[index]
         val revealed = selected != null
+        val feedback = question.explanation?.takeIf { it.isNotBlank() }
+            ?: "Правильный ответ: ${question.options[question.correctIndex]}"
+        val questionScroll = rememberScrollState()
+        LaunchedEffect(index) { questionScroll.scrollTo(0) }
 
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp, vertical = 4.dp)) {
             Row(
@@ -1673,7 +1713,7 @@ fun QuizScreen(
             }
             Spacer(Modifier.height(8.dp))
             ThinProgress(
-                progress = (index + 1).toFloat() / questions.size,
+                progress = (index + if (revealed) 1 else 0).toFloat() / questions.size,
                 modifier = Modifier.fillMaxWidth(),
                 height = 6.dp,
             )
@@ -1684,7 +1724,7 @@ fun QuizScreen(
             Column(
                 Modifier
                     .weight(1f)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(questionScroll)
             ) {
                 Surface(
                     shape = MaterialTheme.shapes.medium,
@@ -1739,9 +1779,11 @@ fun QuizScreen(
                         state = state,
                         enabled = !revealed,
                         onClick = {
-                            if (selected == null) {
+                            if (selected == null && !finished) {
                                 selected = i
-                                if (i == question.correctIndex) {
+                                val correct = i == question.correctIndex
+                                onAnswer(question, correct)
+                                if (correct) {
                                     score++
                                     onCorrect(question.issuer)
                                 } else {
@@ -1750,7 +1792,7 @@ fun QuizScreen(
                                             prompt = question.prompt,
                                             correct = question.options[question.correctIndex],
                                             user = option,
-                                            explanation = question.explanation
+                                            explanation = feedback
                                         )
                                     )
                                 }
@@ -1761,29 +1803,74 @@ fun QuizScreen(
                 }
 
                 AnimatedVisibility(
-                    visible = revealed && question.explanation != null,
+                    visible = revealed && !daily && (question.explanation != null || selected != question.correctIndex),
                     enter = fadeIn() + expandVertically(),
                     exit = fadeOut() + shrinkVertically(),
                 ) {
-                    ExplanationCard(question.explanation.orEmpty())
+                    ExplanationCard(feedback)
                 }
             }
 
+            if (daily && revealed) {
+                val correct = selected == question.correctIndex
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = if (correct) colors.successContainer else colors.dangerContainer,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(Modifier.heightIn(max = 180.dp).verticalScroll(rememberScrollState()).padding(12.dp)) {
+                        Text(if (correct) "Верно!" else "Неверно. Правильный ответ:",
+                            fontWeight = FontWeight.Bold,
+                            color = if (correct) colors.onSuccessContainer else colors.onDangerContainer)
+                        if (!correct) Text(question.options[question.correctIndex],
+                            color = colors.onDangerContainer,
+                            style = MaterialTheme.typography.bodyMedium)
+                        if (correct || !question.explanation.isNullOrBlank()) {
+                            Text(feedback, style = MaterialTheme.typography.bodySmall,
+                                color = if (correct) colors.onSuccessContainer else colors.onDangerContainer)
+                        }
+                    }
+                }
+            }
             Spacer(Modifier.height(10.dp))
             PrimaryButton(
                 text = if (index == questions.lastIndex) "Показать результат" else "Далее",
                 onClick = {
+                    if (selected == null || finished) return@PrimaryButton
                     if (index == questions.lastIndex) {
+                        finished = true
                         onFinish(score, questions.size, mistakes.toList())
                     } else {
                         index++
                         selected = null
                     }
                 },
-                enabled = revealed,
+                enabled = revealed && !finished,
             )
         }
     }
+}
+
+/** Короткий учебный урок: только выбор ответа и немедленная обратная связь. */
+@Composable
+fun DailyLessonScreen(
+    title: String,
+    questions: List<Question>,
+    onBack: () -> Unit,
+    onAnswer: (question: Question, correct: Boolean) -> Unit,
+    onFinish: (score: Int, total: Int, mistakes: List<Mistake>) -> Unit,
+) {
+    QuizScreen(
+        title = title,
+        promptPrefix = "Урок дня · выберите ответ",
+        questions = questions,
+        onBack = onBack,
+        isLearned = { false },
+        onCorrect = {},
+        onFinish = onFinish,
+        onAnswer = onAnswer,
+        daily = true,
+    )
 }
 
 /** Пояснение к ответу: иконка, заголовок и текст в спокойной плашке. */
@@ -2031,13 +2118,13 @@ fun MatchScreen(
 ) {
     val colors = LocalAppColors.current
     AppScaffold("Сопоставление", onBack = onBack) { padding ->
-        var selected by remember { mutableStateOf<Int?>(null) }
-        var matched by remember { mutableStateOf(setOf<Int>()) }
-        var wrongFlash by remember { mutableStateOf<Int?>(null) }
-        var attempts by remember { mutableStateOf(0) }
-        var xpGained by remember { mutableStateOf(0) }
-        val issuerOrder = remember { items.indices.shuffled() }
-        val sectorOrder = remember { items.indices.shuffled() }
+        var selected by remember(items) { mutableStateOf<Int?>(null) }
+        var matched by remember(items) { mutableStateOf(setOf<Int>()) }
+        var wrongFlash by remember(items) { mutableStateOf<Int?>(null) }
+        var attempts by remember(items) { mutableStateOf(0) }
+        var xpGained by remember(items) { mutableStateOf(0) }
+        val issuerOrder = remember(items) { items.indices.shuffled() }
+        val sectorOrder = remember(items) { items.indices.shuffled() }
 
         LaunchedEffect(wrongFlash) {
             if (wrongFlash != null) {
@@ -2046,10 +2133,22 @@ fun MatchScreen(
             }
         }
 
-        val done = (0 until items.size).all { matched.contains(it) }
+        val done = items.isNotEmpty() && matched.size == items.size
 
+        var completionAwarded by remember(items) { mutableStateOf(false) }
         LaunchedEffect(done) {
-            if (done) xpGained = onComplete(attempts, items.size)
+            if (done && !completionAwarded) {
+                completionAwarded = true
+                xpGained = onComplete(attempts, items.size)
+            }
+        }
+        if (items.isEmpty()) {
+            Column(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.Center) {
+                Text("Нет доступных пар", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(16.dp))
+                PrimaryButton(text = "Назад", onClick = onBack)
+            }
+            return@AppScaffold
         }
 
         Column(
@@ -2065,7 +2164,7 @@ fun MatchScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Найдено ${matched.size / 2} из ${items.size}",
+                    "Найдено ${matched.size} из ${items.size}",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -2077,7 +2176,7 @@ fun MatchScreen(
             }
             Spacer(Modifier.height(8.dp))
             ThinProgress(
-                progress = if (items.isEmpty()) 0f else matched.size / 2f / items.size,
+                progress = if (items.isEmpty()) 0f else matched.size.toFloat() / items.size,
                 modifier = Modifier.fillMaxWidth(),
                 height = 6.dp,
             )
@@ -2111,7 +2210,7 @@ fun MatchScreen(
                             isMatched = isMatched,
                             isWrong = false,
                             onClick = {
-                                if (!isMatched) {
+                                if (itemIndex !in matched && !done) {
                                     selected = if (selected == itemIndex) null else itemIndex
                                 }
                             }
@@ -2130,10 +2229,10 @@ fun MatchScreen(
                             isWrong = wrongFlash == sectorIndex,
                             onClick = {
                                 val sel = selected ?: return@MatchCard
-                                if (isMatched) return@MatchCard
+                                if (sel in matched || sectorIndex in matched || done) return@MatchCard
                                 attempts++
-                                if (items[sel].sectorName == sectorItem.sectorName) {
-                                    matched = matched + sel + sectorIndex
+                                if (sel == sectorIndex) {
+                                    matched = matched + sel
                                     selected = null
                                 } else {
                                     wrongFlash = sectorIndex
@@ -2280,13 +2379,23 @@ fun TapCardsScreen(
     questions: List<Question>,
     onBack: () -> Unit,
     onFinish: (score: Int, total: Int, mistakes: List<Mistake>) -> Unit,
+    onAnswer: (question: Question, correct: Boolean) -> Unit = { _, _ -> },
 ) {
     val colors = LocalAppColors.current
     AppScaffold(title, onBack = onBack) { padding ->
-        var index by remember { mutableStateOf(0) }
-        var selected by remember { mutableStateOf<Int?>(null) }
-        var score by remember { mutableStateOf(0) }
-        val mistakes = remember { mutableListOf<Mistake>() }
+        if (questions.isEmpty()) {
+            Column(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.Center) {
+                Text("Нет доступных карточек", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(16.dp))
+                PrimaryButton(text = "Назад", onClick = onBack)
+            }
+            return@AppScaffold
+        }
+        var index by remember(questions) { mutableStateOf(0) }
+        var selected by remember(questions) { mutableStateOf<Int?>(null) }
+        var score by remember(questions) { mutableStateOf(0) }
+        var finished by remember(questions) { mutableStateOf(false) }
+        val mistakes = remember(questions) { mutableListOf<Mistake>() }
         val question = questions[index]
         val revealed = selected != null
         val isCorrect = selected == question.correctIndex
@@ -2294,7 +2403,9 @@ fun TapCardsScreen(
         LaunchedEffect(selected, index) {
             val chosen = selected ?: return@LaunchedEffect
             delay(if (chosen == question.correctIndex) CARD_REVEAL_CORRECT_MS else CARD_REVEAL_WRONG_MS)
+            if (finished) return@LaunchedEffect
             if (index == questions.lastIndex) {
+                finished = true
                 onFinish(score, questions.size, mistakes.toList())
             } else {
                 index++
@@ -2326,7 +2437,7 @@ fun TapCardsScreen(
             }
             Spacer(Modifier.height(8.dp))
             ThinProgress(
-                progress = (index + 1).toFloat() / questions.size,
+                progress = (index + if (revealed) 1 else 0).toFloat() / questions.size,
                 modifier = Modifier.fillMaxWidth(),
                 height = 6.dp,
             )
@@ -2390,9 +2501,11 @@ fun TapCardsScreen(
                     state = state,
                     enabled = !revealed,
                     onClick = {
-                        if (selected == null) {
+                        if (selected == null && !finished) {
                             selected = i
-                            if (i == question.correctIndex) {
+                            val correct = i == question.correctIndex
+                            onAnswer(question, correct)
+                            if (correct) {
                                 score++
                             } else {
                                 mistakes.add(

@@ -61,47 +61,16 @@ class GamificationTest {
     }
 
     @Test
-    fun quizXp_addsCorrectAnswersCompletionAndResultBonus() {
-        assertEquals(10 * XP_PER_CORRECT_QUIZ + XP_QUIZ_DONE + 25, quizXp(10, 10))
-        assertEquals(8 * XP_PER_CORRECT_QUIZ + XP_QUIZ_DONE + 10, quizXp(8, 10))
-        assertEquals(6 * XP_PER_CORRECT_QUIZ + XP_QUIZ_DONE + 5, quizXp(6, 10))
-        assertEquals(3 * XP_PER_CORRECT_QUIZ + XP_QUIZ_DONE, quizXp(3, 10))
-        assertEquals(0 * XP_PER_CORRECT_QUIZ + XP_QUIZ_DONE, quizXp(0, 10))
-        // пустая сессия ничего не приносит
+    fun freePracticeNeverAwardsXpEvenForPerfectScores() {
+        repeat(20) {
+            assertEquals(0, quizXp(10, 10))
+            assertEquals(0, quizXp(0, 10))
+            assertEquals(0, cardsXp(12, 12))
+            assertEquals(0, matchXp(5, 5))
+        }
         assertEquals(0, quizXp(0, 0))
-    }
-
-    @Test
-    fun quizXp_rewardsFullScoreBest() {
-        assertTrue(quizXp(10, 10) > quizXp(9, 10))
-        assertTrue(quizXp(10, 10) > quizXp(8, 10))
-        assertTrue(quizXp(10, 10) > quizXp(5, 10))
-    }
-
-    @Test
-    fun cardsXp_countsAnswersAndPerfectRound() {
-        assertEquals(12 * XP_PER_CORRECT_CARD + XP_CARDS_DONE + XP_PERFECT_CARDS, cardsXp(12, 12))
-        assertEquals(10 * XP_PER_CORRECT_CARD + XP_CARDS_DONE, cardsXp(10, 12))
-        assertEquals(XP_CARDS_DONE, cardsXp(0, 12))
         assertEquals(0, cardsXp(0, 0))
-    }
-    @Test
-    fun matchXp_givesBonusOnlyForFlawlessRound() {
-        assertEquals(XP_MATCH_DONE + XP_PERFECT_MATCH, matchXp(5, 5))
-        assertEquals(XP_MATCH_DONE, matchXp(6, 5))
-        assertEquals(XP_MATCH_DONE, matchXp(20, 5))
-    }
-
-    @Test
-    fun streakBonus_paysOnMilestonesOnly() {
-        assertEquals(0, streakBonus(1))
-        assertEquals(0, streakBonus(2))
-        assertEquals(XP_STREAK_3, streakBonus(3))
-        assertEquals(XP_STREAK_7, streakBonus(7))
-        assertEquals(XP_STREAK_30, streakBonus(30))
-        assertEquals(0, streakBonus(31))
-        assertTrue(XP_STREAK_7 > XP_STREAK_3)
-        assertTrue(XP_STREAK_30 > XP_STREAK_7)
+        assertEquals(0, matchXp(0, 0))
     }
 
     @Test
@@ -126,16 +95,13 @@ class GamificationTest {
 
     @Test
     fun rules_coverEveryAwardAndAreNonEmpty() {
-        assertTrue(xpRules.size >= 12)
+        assertEquals(3, xpRules.size)
         assertEquals(xpRules.size, xpRules.map { it.action }.distinct().size)
         xpRules.forEach { rule ->
             assertTrue(rule.action.isNotBlank())
             assertTrue(rule.xp.startsWith("+"))
         }
-        assertTrue(xpRules.any { it.action.contains("тест") })
-        assertTrue(xpRules.any { it.action.contains("карточк") })
-        assertTrue(xpRules.any { it.action.contains("сопоставления") })
-        assertTrue(xpRules.any { it.action.contains("выученная") })
-        assertTrue(xpRules.any { it.action.contains("Серия") })
+        assertTrue(xpRules.any { it.action.contains("уроке дня") })
+        assertTrue(xpRules.any { it.action.contains("повторение") })
     }
 }
